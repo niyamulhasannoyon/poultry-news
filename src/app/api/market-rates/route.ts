@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAdminSessionFromRequest } from "@/lib/auth";
 import { formatBengaliDate } from "@/lib/bengali";
+import { createMarketRateSchema } from "@/lib/validations";
 
 export async function GET(request: NextRequest) {
   const history = request.nextUrl.searchParams.get("history") === "true";
@@ -31,25 +32,22 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const redEggPrice = typeof body?.redEggPrice === "string" ? body.redEggPrice.trim() : "";
-    const whiteEggPrice = typeof body?.whiteEggPrice === "string" ? body.whiteEggPrice.trim() : "";
-    const broilerPrice = typeof body?.broilerPrice === "string" ? body.broilerPrice.trim() : "";
-    const sonaliPrice = typeof body?.sonaliPrice === "string" ? body.sonaliPrice.trim() : "";
-    const cockPrice = typeof body?.cockPrice === "string" ? body.cockPrice.trim() : "";
-
-    if (!redEggPrice || !whiteEggPrice || !broilerPrice || !sonaliPrice || !cockPrice) {
+    const rawBody = await request.json().catch(() => null);
+    const parsed = createMarketRateSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "লাল/সাদা ডিম এবং ব্রয়লার, সোনালী ও কক মুরগির দর অবশ্যই লিখুন।" },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "লাল/সাদা ডিম এবং ব্রয়লার, সোনালী ও কক মুরগির দর অবশ্যই লিখুন।",
+        },
         { status: 400 }
       );
     }
 
+    const input = parsed.data;
     const now = new Date();
-    const dateLabelBn =
-      typeof body?.dateLabelBn === "string" && body.dateLabelBn.trim()
-        ? body.dateLabelBn.trim()
-        : formatBengaliDate(now);
+    const dateLabelBn = input.dateLabelBn || formatBengaliDate(now);
 
     const rate = await prisma.$transaction(async (tx) => {
       await tx.marketRate.updateMany({
@@ -61,32 +59,25 @@ export async function POST(request: NextRequest) {
         data: {
           rateDate: now,
           dateLabelBn,
-          redEggPrice,
-          whiteEggPrice,
-          eggUnit:
-            typeof body?.eggUnit === "string" && body.eggUnit.trim()
-              ? body.eggUnit.trim()
-              : "টাকা / পিস",
-          broilerPrice,
-          sonaliPrice,
-          cockPrice,
-          chickenUnit:
-            typeof body?.chickenUnit === "string" && body.chickenUnit.trim()
-              ? body.chickenUnit.trim()
-              : "টাকা / কেজি",
+          redEggPrice: input.redEggPrice,
+          whiteEggPrice: input.whiteEggPrice,
+          eggUnit: input.eggUnit || "টাকা / পিস",
+          broilerPrice: input.broilerPrice,
+          sonaliPrice: input.sonaliPrice,
+          cockPrice: input.cockPrice,
+          chickenUnit: input.chickenUnit || "টাকা / কেজি",
           marketLocation:
-            typeof body?.marketLocation === "string" && body.marketLocation.trim()
-              ? body.marketLocation.trim()
-              : "ঢাকা ও সারাদেশের পাইকারি গড়",
-          note:
-            typeof body?.note === "string" && body.note.trim() ? body.note.trim() : null,
+            input.marketLocation || "ঢাকা ও সারাদেশের পাইকারি গড়",
+          note: input.note ?? null,
           isActive: true,
         },
       });
     });
 
     revalidatePath("/");
+    revalidatePath("/category/market-rate");
     revalidatePath("/admin/photocard");
+    revalidatePath("/admin/market-rates");
 
     return NextResponse.json({ rate }, { status: 201 });
   } catch (error) {

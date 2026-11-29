@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAdminSessionFromRequest } from "@/lib/auth";
 import { getStudioSettings } from "@/lib/data";
+import { updateSettingsSchema } from "@/lib/validations";
 
 export async function GET() {
   const settings = await getStudioSettings();
@@ -16,44 +17,49 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const pick = (key: string, fallback: string) =>
-      typeof body?.[key] === "string" && body[key].trim() ? body[key].trim() : fallback;
+    const rawBody = await request.json().catch(() => null);
+    const parsed = updateSettingsSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "সেটিংস তথ্য সঠিকভাবে পূরণ করুন।",
+        },
+        { status: 400 }
+      );
+    }
 
+    const input = parsed.data;
     const current = await getStudioSettings();
+
+    const merged = {
+      brandName: input.brandName ?? current.brandName,
+      brandTagline: input.brandTagline ?? current.brandTagline,
+      badge1Text: input.badge1Text ?? current.badge1Text,
+      badge2Text: input.badge2Text ?? current.badge2Text,
+      badge3Text: input.badge3Text ?? current.badge3Text,
+      defaultPillText: input.defaultPillText ?? current.defaultPillText,
+      promoTitle: input.promoTitle ?? current.promoTitle,
+      promoDescription: input.promoDescription ?? current.promoDescription,
+      contactPhone: input.contactPhone ?? current.contactPhone,
+      contactWhatsapp: input.contactWhatsapp ?? current.contactWhatsapp,
+      contactLocation: input.contactLocation ?? current.contactLocation,
+    };
+
     const settings = await prisma.studioSettings.upsert({
       where: { id: "default" },
-      update: {
-        brandName: pick("brandName", current.brandName),
-        brandTagline: pick("brandTagline", current.brandTagline),
-        badge1Text: pick("badge1Text", current.badge1Text),
-        badge2Text: pick("badge2Text", current.badge2Text),
-        badge3Text: pick("badge3Text", current.badge3Text),
-        defaultPillText: pick("defaultPillText", current.defaultPillText),
-        promoTitle: pick("promoTitle", current.promoTitle),
-        promoDescription: pick("promoDescription", current.promoDescription),
-        contactPhone: pick("contactPhone", current.contactPhone),
-        contactWhatsapp: pick("contactWhatsapp", current.contactWhatsapp),
-        contactLocation: pick("contactLocation", current.contactLocation),
-      },
+      update: merged,
       create: {
         id: "default",
-        brandName: pick("brandName", current.brandName),
-        brandTagline: pick("brandTagline", current.brandTagline),
-        badge1Text: pick("badge1Text", current.badge1Text),
-        badge2Text: pick("badge2Text", current.badge2Text),
-        badge3Text: pick("badge3Text", current.badge3Text),
-        defaultPillText: pick("defaultPillText", current.defaultPillText),
-        promoTitle: pick("promoTitle", current.promoTitle),
-        promoDescription: pick("promoDescription", current.promoDescription),
-        contactPhone: pick("contactPhone", current.contactPhone),
-        contactWhatsapp: pick("contactWhatsapp", current.contactWhatsapp),
-        contactLocation: pick("contactLocation", current.contactLocation),
+        ...merged,
       },
     });
 
+    revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/admin/photocard");
+    revalidatePath("/admin/settings");
 
     return NextResponse.json({ settings });
   } catch (error) {

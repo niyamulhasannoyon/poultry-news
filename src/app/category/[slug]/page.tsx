@@ -5,15 +5,17 @@ import { notFound } from "next/navigation";
 import { CATEGORY_BY_SLUG } from "@/lib/categories";
 import {
   getActiveMarketRate,
-  getPublishedArticles,
+  getPaginatedPublishedArticles,
   getStudioSettings,
 } from "@/lib/data";
+import { getSiteUrl } from "@/lib/site";
 import { PortalHeader } from "@/components/PortalHeader";
 import { MarketRateTicker } from "@/components/MarketRateTicker";
 import { ArticleCard } from "@/components/ArticleCard";
+import { Pagination } from "@/components/Pagination";
 import { PortalFooter } from "@/components/PortalFooter";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -24,25 +26,38 @@ export async function generateMetadata({
   const cat = CATEGORY_BY_SLUG[slug];
   if (!cat) return { title: "বিভাগ পাওয়া যায়নি" };
 
+  const canonicalUrl = `${getSiteUrl()}/category/${cat.slug}`;
   return {
     title: cat.labelBn,
     description: cat.descriptionBn,
+    alternates: {
+      canonical: canonicalUrl,
+    },
   };
 }
 
 export default async function CategoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, { page: pageParam }] = await Promise.all([params, searchParams]);
   const cat = CATEGORY_BY_SLUG[slug];
   if (!cat) {
     notFound();
   }
 
-  const [articles, marketRate, settings] = await Promise.all([
-    getPublishedArticles({ category: cat.key }),
+  const parsedPage = Number.parseInt(pageParam || "1", 10);
+  const currentPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const [paginated, marketRate, settings] = await Promise.all([
+    getPaginatedPublishedArticles({
+      category: cat.key,
+      page: currentPage,
+      pageSize: 12,
+    }),
     getActiveMarketRate(),
     getStudioSettings(),
   ]);
@@ -73,7 +88,7 @@ export default async function CategoryPage({
           </p>
         </div>
 
-        {articles.length === 0 ? (
+        {paginated.articles.length === 0 ? (
           <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center">
             <p className="text-base font-semibold text-slate-600">
               এই বিভাগে এখনো কোনো সংবাদ প্রকাশিত হয়নি।
@@ -86,15 +101,23 @@ export default async function CategoryPage({
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article, idx) => (
-              <ArticleCard
-                key={article.id}
-                article={article}
-                priority={idx === 0}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {paginated.articles.map((article, idx) => (
+                <ArticleCard
+                  key={article.id}
+                  article={article}
+                  priority={idx === 0}
+                />
+              ))}
+            </div>
+
+            <Pagination
+              currentPage={paginated.page}
+              totalPages={paginated.totalPages}
+              basePath={`/category/${cat.slug}`}
+            />
+          </>
         )}
       </main>
 

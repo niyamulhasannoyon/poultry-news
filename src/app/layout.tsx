@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Noto_Sans_Bengali } from "next/font/google";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -16,7 +17,7 @@ const notoSansBengali = Noto_Sans_Bengali({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -35,15 +36,16 @@ export const metadata: Metadata = {
       "বাংলাদেশের নির্ভরযোগ্য পোল্ট্রি নিউজ পোর্টাল — দৈনিক ডিম ও মুরগির পাইকারি বাজারদর, খামারি গল্প ও বিশেষজ্ঞ পরামর্শ।",
     images: [
       {
-        url: "/images/seed/broiler-farm-bd.jpg",
+        url: "/images/akhi-logo-og.png",
         width: 1200,
-        height: 675,
-        alt: "আখি পোল্ট্রি ফার্ম — পোল্ট্রি সংবাদ পোর্টাল",
+        height: 630,
+        alt: "আখি পোল্ট্রি ফার্ম — সংবাদ ও খামার সেবা",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
+    images: ["/images/akhi-logo-og.png"],
   },
 };
 

@@ -12,6 +12,7 @@ import {
   Calendar,
   ExternalLink,
   AlertCircle,
+  Eye,
 } from "lucide-react";
 import { CATEGORIES, SOURCE_PRESETS } from "@/lib/categories";
 import {
@@ -50,10 +51,21 @@ interface ArticleEditorFormProps {
   siteUrl: string;
 }
 
+function formatDhakaDateInput(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const map = new Map(parts.map((p) => [p.type, p.value]));
+  return `${map.get("year")}-${map.get("month")}-${map.get("day")}`;
+}
+
 function toDateInputValue(iso: string | null | undefined): string {
   const d = iso ? new Date(iso) : new Date();
-  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
-  return d.toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return formatDhakaDateInput(new Date());
+  return formatDhakaDateInput(d);
 }
 
 export function ArticleEditorForm({
@@ -224,13 +236,24 @@ export function ArticleEditorForm({
 
           <div className="flex flex-wrap items-center gap-2">
             {mode === "edit" && initialArticle && (
-              <Link
-                href={`/admin/photocard?articleId=${initialArticle.id}`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800 hover:bg-orange-100"
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                <span>ফটোকার্ড তৈরি</span>
-              </Link>
+              <>
+                <Link
+                  href={`/news/${initialArticle.slug}?preview=true`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100"
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <span>প্রিভিউ</span>
+                </Link>
+                <Link
+                  href={`/admin/photocard?articleId=${initialArticle.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800 hover:bg-orange-100"
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>ফটোকার্ড তৈরি</span>
+                </Link>
+              </>
             )}
             <button
               type="submit"

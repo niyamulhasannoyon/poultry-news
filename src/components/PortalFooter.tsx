@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Phone, MapPin, MessageCircle } from "lucide-react";
 import { AkhiLogo } from "@/components/AkhiLogo";
 import { CATEGORIES } from "@/lib/categories";
+import { toBengaliNumber } from "@/lib/bengali";
 
 interface PortalFooterProps {
   brandName?: string;
@@ -77,7 +78,9 @@ export function PortalFooter({
 
       <div className="border-t border-slate-800 bg-black/50">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-slate-500 sm:px-6">
-          <span>© ২০২৬ {brandName}। সর্বস্বত্ব সংরক্ষিত।</span>
+          <span>
+            © {toBengaliNumber(new Date().getFullYear())} {brandName}। সর্বস্বত্ব সংরক্ষিত।
+          </span>
           <Link href="/admin" className="hover:text-slate-300">
             এডিটর লগইন
           </Link>

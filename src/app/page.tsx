@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Clock,
   Newspaper,
@@ -11,30 +12,65 @@ import {
 } from "lucide-react";
 import {
   getActiveMarketRate,
-  getPublishedArticles,
+  getHomepageArticles,
   getStudioSettings,
 } from "@/lib/data";
-import { CATEGORIES, CATEGORY_BY_KEY } from "@/lib/categories";
+import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { formatBengaliDate, formatReadingTimeBn } from "@/lib/bengali";
+import { getSiteUrl, isOptimizableImageSrc, resolveSiteAssetUrl } from "@/lib/site";
 import { PortalHeader } from "@/components/PortalHeader";
 import { MarketRateTicker } from "@/components/MarketRateTicker";
 import { ArticleCard } from "@/components/ArticleCard";
 import { PortalFooter } from "@/components/PortalFooter";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
-  const [articles, marketRate, settings] = await Promise.all([
-    getPublishedArticles(),
-    getActiveMarketRate(),
-    getStudioSettings(),
-  ]);
+  const [{ heroArticle, latestArticles, byCategory }, marketRate, settings] =
+    await Promise.all([
+      getHomepageArticles(),
+      getActiveMarketRate(),
+      getStudioSettings(),
+    ]);
 
-  const heroArticle = articles[0] ?? null;
-  const latestArticles = articles.slice(1, 7);
+  const siteUrl = getSiteUrl();
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: settings.brandName,
+      url: siteUrl,
+      logo: resolveSiteAssetUrl("/images/akhi-logo.png"),
+      telephone: settings.contactPhone,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: settings.contactLocation,
+        addressCountry: "BD",
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: settings.brandName,
+      url: siteUrl,
+      inLanguage: "bn-BD",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${siteUrl}/search?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
+
       <PortalHeader
         brandName={settings.brandName}
         brandTagline={settings.brandTagline}
@@ -56,14 +92,14 @@ export default async function HomePage() {
                   href={`/news/${heroArticle.slug}`}
                   className="relative block aspect-[16/9] w-full overflow-hidden bg-slate-900"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={heroArticle.featuredImage}
                     alt={heroArticle.title}
-                    width={1200}
-                    height={675}
-                    fetchPriority="high"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 840px"
+                    preload
+                    unoptimized={!isOptimizableImageSrc(heroArticle.featuredImage)}
+                    className="object-cover transition duration-500 group-hover:scale-[1.02]"
                   />
                   <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                   <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
@@ -266,15 +302,28 @@ export default async function HomePage() {
         >
           <div className="grid grid-cols-1 items-center gap-6 p-6 sm:p-8 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-8">
-              <div className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">
-                <span>আখি পোল্ট্রি ফার্ম সেবা</span>
+              <div className="flex items-center gap-3.5">
+                <div className="shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-[#F5F4EF] shadow-md">
+                  <Image
+                    src="/images/akhi-logo.png"
+                    alt={`${settings.brandName} লোগো`}
+                    width={72}
+                    height={72}
+                    className="h-16 w-16 object-contain sm:h-[72px] sm:w-[72px]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">
+                    <span>আখি পোল্ট্রি ফার্ম সেবা</span>
+                  </div>
+                  <h2
+                    id="akhi-promo-heading"
+                    className="editorial-heading text-2xl font-bold leading-snug sm:text-3xl"
+                  >
+                    {settings.promoTitle}
+                  </h2>
+                </div>
               </div>
-              <h2
-                id="akhi-promo-heading"
-                className="editorial-heading text-2xl font-bold leading-snug sm:text-3xl"
-              >
-                {settings.promoTitle}
-              </h2>
               <p className="font-body max-w-2xl text-base leading-relaxed text-emerald-100">
                 {settings.promoDescription}
               </p>
@@ -317,39 +366,32 @@ export default async function HomePage() {
 
         {/* Category-wise Editorial Blocks */}
         <section aria-label="বিভাগভিত্তিক সংবাদ" className="space-y-8">
-          {CATEGORIES.map((cat) => {
-            const catArticles = articles
-              .filter((a) => a.category === cat.key)
-              .slice(0, 3);
-            if (catArticles.length === 0) return null;
-
-            return (
-              <div key={cat.key} className="space-y-4">
-                <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2">
-                  <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
-                    <span
-                      className="inline-block h-5 w-1.5 rounded-full"
-                      style={{ backgroundColor: cat.accentHex }}
-                      aria-hidden="true"
-                    />
-                    <span>{cat.labelBn}</span>
-                  </h2>
-                  <Link
-                    href={`/category/${cat.slug}`}
-                    className="text-xs font-bold text-orange-700 hover:underline"
-                  >
-                    সব {cat.labelBn} →
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {catArticles.map((art) => (
-                    <ArticleCard key={art.id} article={art} />
-                  ))}
-                </div>
+          {byCategory.map(({ category: cat, articles: catArticles }) => (
+            <div key={cat.key} className="space-y-4">
+              <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
+                  <span
+                    className="inline-block h-5 w-1.5 rounded-full"
+                    style={{ backgroundColor: cat.accentHex }}
+                    aria-hidden="true"
+                  />
+                  <span>{cat.labelBn}</span>
+                </h2>
+                <Link
+                  href={`/category/${cat.slug}`}
+                  className="text-xs font-bold text-orange-700 hover:underline"
+                >
+                  সব {cat.labelBn} →
+                </Link>
               </div>
-            );
-          })}
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {catArticles.map((art) => (
+                  <ArticleCard key={art.id} article={art} />
+                ))}
+              </div>
+            </div>
+          ))}
         </section>
       </main>
 

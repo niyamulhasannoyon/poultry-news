@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { ArticleCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminSessionFromRequest } from "@/lib/auth";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize";
 import { estimateReadingTimeMinutes, generateSlug } from "@/lib/bengali";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
-
-function isValidCategory(value: unknown): value is ArticleCategory {
-  return (
-    typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(CATEGORY_BY_KEY, value)
-  );
-}
+import { updateArticleSchema } from "@/lib/validations";
 
 async function ensureUniqueSlug(baseSlug: string, excludeId: string): Promise<string> {
   const cleanBase = baseSlug || `news-${Date.now().toString(36)}`;
@@ -66,21 +59,25 @@ export async function PATCH(
       return NextResponse.json({ error: "Article not found" }, { status: 404 });
     }
 
-    const body = await request.json();
-    const title = typeof body?.title === "string" ? body.title.trim() : existing.title;
-    const rawContent = typeof body?.content === "string" ? body.content : existing.content;
-    const sourceName =
-      typeof body?.sourceName === "string" ? body.sourceName.trim() : existing.sourceName;
-    const featuredImage =
-      typeof body?.featuredImage === "string" ? body.featuredImage.trim() : existing.featuredImage;
-    const category = isValidCategory(body?.category) ? body.category : existing.category;
-
-    if (!title || !sourceName || !featuredImage) {
+    const rawBody = await request.json().catch(() => null);
+    const parsed = updateArticleSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "শিরোনাম, সোর্সের নাম এবং ফিচার্ড ছবি অবশ্যই দিতে হবে।" },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "শিরোনাম, সোর্সের নাম এবং ফিচার্ড ছবি সঠিকভাবে দিন।",
+        },
         { status: 400 }
       );
     }
+
+    const input = parsed.data;
+    const title = input.title ?? existing.title;
+    const rawContent = input.content ?? existing.content;
+    const sourceName = input.sourceName ?? existing.sourceName;
+    const featuredImage = input.featuredImage ?? existing.featuredImage;
+    const category = input.category ?? existing.category;
 
     const sanitizedContent = sanitizeArticleHtml(rawContent);
     const plainText = htmlToPlainText(sanitizedContent);
@@ -92,38 +89,29 @@ export async function PATCH(
     }
 
     const rawSlug =
-      typeof body?.slug === "string" && body.slug.trim()
-        ? body.slug.trim()
+      input.slug !== undefined && input.slug !== null
+        ? input.slug
         : existing.slug || generateSlug(title, "english");
     const uniqueSlug = await ensureUniqueSlug(
       rawSlug.replace(/\s+/g, "-").replace(/^-|-$/g, ""),
       id
     );
 
-    const excerptInput = typeof body?.excerpt === "string" ? body.excerpt.trim() : "";
-    const excerpt = excerptInput || plainText.slice(0, 180) + (plainText.length > 180 ? "…" : "");
+    const excerpt =
+      input.excerpt !== undefined
+        ? input.excerpt ||
+          plainText.slice(0, 180) + (plainText.length > 180 ? "…" : "")
+        : existing.excerpt;
 
     const sourceUrl =
-      body?.sourceUrl === null || body?.sourceUrl === ""
-        ? null
-        : typeof body?.sourceUrl === "string"
-          ? body.sourceUrl.trim()
-          : existing.sourceUrl;
-    if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
-      return NextResponse.json(
-        { error: "মূল সোর্স লিংকটি অবশ্যই http:// বা https:// দিয়ে শুরু হতে হবে।" },
-        { status: 400 }
-      );
-    }
+      input.sourceUrl !== undefined ? input.sourceUrl : existing.sourceUrl;
 
-    const published =
-      typeof body?.published === "boolean" ? body.published : existing.published;
-    const featured =
-      typeof body?.featured === "boolean" ? body.featured : existing.featured;
+    const published = input.published ?? existing.published;
+    const featured = input.featured ?? existing.featured;
 
     let publishedAt = existing.publishedAt;
-    if (body?.publishedAt) {
-      publishedAt = new Date(body.publishedAt);
+    if (input.publishedAt !== undefined) {
+      publishedAt = input.publishedAt;
     } else if (published && !publishedAt) {
       publishedAt = new Date();
     }
@@ -142,23 +130,17 @@ export async function PATCH(
         data: {
           title,
           photocardLine1:
-            body?.photocardLine1 === undefined
+            input.photocardLine1 === undefined
               ? existing.photocardLine1
-              : typeof body.photocardLine1 === "string" && body.photocardLine1.trim()
-                ? body.photocardLine1.trim()
-                : null,
+              : input.photocardLine1,
           photocardLine2:
-            body?.photocardLine2 === undefined
+            input.photocardLine2 === undefined
               ? existing.photocardLine2
-              : typeof body.photocardLine2 === "string" && body.photocardLine2.trim()
-                ? body.photocardLine2.trim()
-                : null,
+              : input.photocardLine2,
           photocardSubtitle:
-            body?.photocardSubtitle === undefined
+            input.photocardSubtitle === undefined
               ? existing.photocardSubtitle
-              : typeof body.photocardSubtitle === "string" && body.photocardSubtitle.trim()
-                ? body.photocardSubtitle.trim()
-                : null,
+              : input.photocardSubtitle,
           slug: uniqueSlug,
           excerpt,
           content: sanitizedContent,
@@ -167,11 +149,9 @@ export async function PATCH(
           sourceUrl,
           featuredImage,
           imageCaption:
-            body?.imageCaption === undefined
+            input.imageCaption === undefined
               ? existing.imageCaption
-              : typeof body.imageCaption === "string" && body.imageCaption.trim()
-                ? body.imageCaption.trim()
-                : null,
+              : input.imageCaption,
           published,
           featured,
           readingTimeMinutes,
@@ -185,6 +165,7 @@ export async function PATCH(
     revalidatePath(`/news/${updated.slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[existing.category].slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[updated.category].slug}`);
+    revalidatePath("/sitemap.xml");
 
     return NextResponse.json({ article: updated });
   } catch (error) {
@@ -214,6 +195,7 @@ export async function DELETE(
     revalidatePath("/");
     revalidatePath(`/news/${deleted.slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[deleted.category].slug}`);
+    revalidatePath("/sitemap.xml");
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -2,43 +2,88 @@ import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PlusCircle, TrendingUp, Image as ImageIcon } from "lucide-react";
+import type { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getActiveMarketRate } from "@/lib/data";
+import { getSiteUrl } from "@/lib/site";
 import { AdminNav } from "@/components/AdminNav";
 import {
   AdminArticleList,
   type AdminArticleRow,
 } from "@/components/AdminArticleList";
+import { Pagination } from "@/components/Pagination";
 import { toBengaliNumber } from "@/lib/bengali";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboardPage() {
+const ADMIN_PAGE_SIZE = 20;
+
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; status?: string; q?: string }>;
+}) {
   const session = await getAdminSession();
   if (!session) {
     redirect("/admin/login");
   }
 
-  const [articles, activeRate] = await Promise.all([
-    prisma.article.findMany({
-      orderBy: [{ createdAt: "desc" }],
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        excerpt: true,
-        category: true,
-        sourceName: true,
-        featuredImage: true,
-        published: true,
-        featured: true,
-        publishedAt: true,
-        createdAt: true,
-      },
-    }),
+  const { page: pageParam = "1", status: statusParam = "all", q: qParam = "" } =
+    await searchParams;
+
+  const statusFilter: "all" | "published" | "draft" =
+    statusParam === "published" || statusParam === "draft" ? statusParam : "all";
+  const query = qParam.trim();
+  const parsedPage = Number.parseInt(pageParam, 10);
+  const requestedPage =
+    Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const listWhere: Prisma.ArticleWhereInput = {
+    ...(statusFilter === "published"
+      ? { published: true }
+      : statusFilter === "draft"
+        ? { published: false }
+        : {}),
+    ...(query
+      ? {
+          OR: [
+            { title: { contains: query, mode: "insensitive" } },
+            { sourceName: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const [totalCount, publishedCount, filteredCount, activeRate] = await Promise.all([
+    prisma.article.count(),
+    prisma.article.count({ where: { published: true } }),
+    prisma.article.count({ where: listWhere }),
     getActiveMarketRate(),
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCount / ADMIN_PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+
+  const articles = await prisma.article.findMany({
+    where: listWhere,
+    orderBy: [{ createdAt: "desc" }],
+    skip: (currentPage - 1) * ADMIN_PAGE_SIZE,
+    take: ADMIN_PAGE_SIZE,
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      excerpt: true,
+      category: true,
+      sourceName: true,
+      featuredImage: true,
+      published: true,
+      featured: true,
+      publishedAt: true,
+      createdAt: true,
+    },
+  });
 
   const serialized: AdminArticleRow[] = articles.map((a) => ({
     ...a,
@@ -46,10 +91,8 @@ export default async function AdminDashboardPage() {
     createdAt: a.createdAt.toISOString(),
   }));
 
-  const totalCount = articles.length;
-  const publishedCount = articles.filter((a) => a.published).length;
   const draftCount = totalCount - publishedCount;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = getSiteUrl();
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
@@ -127,7 +170,23 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
 
-        <AdminArticleList articles={serialized} siteUrl={siteUrl} />
+        <AdminArticleList
+          key={`${statusFilter}:${query}`}
+          articles={serialized}
+          siteUrl={siteUrl}
+          initialStatus={statusFilter}
+          initialQuery={query}
+        />
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          basePath="/admin"
+          queryParams={{
+            status: statusFilter !== "all" ? statusFilter : undefined,
+            q: query || undefined,
+          }}
+        />
       </main>
     </div>
   );

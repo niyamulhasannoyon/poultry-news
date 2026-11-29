@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Search,
   Star,
+  Eye,
 } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { formatBengaliDate } from "@/lib/bengali";
@@ -37,12 +38,19 @@ export interface AdminArticleRow {
 interface AdminArticleListProps {
   articles: AdminArticleRow[];
   siteUrl: string;
+  initialStatus?: "all" | "published" | "draft";
+  initialQuery?: string;
 }
 
-export function AdminArticleList({ articles, siteUrl }: AdminArticleListProps) {
+export function AdminArticleList({
+  articles,
+  siteUrl,
+  initialStatus = "all",
+  initialQuery = "",
+}: AdminArticleListProps) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
+  const [query, setQuery] = useState(initialQuery);
+  const statusFilter = initialStatus;
   const [fbArticle, setFbArticle] = useState<FacebookHelperArticle | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminArticleRow | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -59,18 +67,21 @@ export function AdminArticleList({ articles, siteUrl }: AdminArticleListProps) {
     }
   }, [deleteTarget]);
 
-  const filtered = articles.filter((a) => {
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "published" && a.published) ||
-      (statusFilter === "draft" && !a.published);
-    const q = query.trim().toLowerCase();
-    const matchesQuery =
-      !q ||
-      a.title.toLowerCase().includes(q) ||
-      a.sourceName.toLowerCase().includes(q);
-    return matchesStatus && matchesQuery;
-  });
+  function navigateWithFilters(
+    nextStatus: "all" | "published" | "draft",
+    nextQuery: string
+  ) {
+    const params = new URLSearchParams();
+    if (nextStatus !== "all") params.set("status", nextStatus);
+    if (nextQuery.trim()) params.set("q", nextQuery.trim());
+    const qs = params.toString();
+    router.push(qs ? `/admin?${qs}` : "/admin");
+  }
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    navigateWithFilters(statusFilter, query);
+  }
 
   async function confirmDelete() {
     if (!deleteTarget) return;
@@ -92,19 +103,27 @@ export function AdminArticleList({ articles, siteUrl }: AdminArticleListProps) {
     <div className="space-y-4">
       {/* Filter & Search Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-        <search className="relative min-w-[240px] flex-1 max-w-md">
-          <Search
-            className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            aria-label="সংবাদ খুঁজুন"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="শিরোনাম বা সোর্স দিয়ে খুঁজুন..."
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-sm"
-          />
+        <search className="min-w-[240px] flex-1 max-w-md">
+          <form onSubmit={handleSearchSubmit} className="relative flex gap-2">
+            <Search
+              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              aria-label="সংবাদ খুঁজুন"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="শিরোনাম বা সোর্স দিয়ে খুঁজুন..."
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-sm"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            >
+              খুঁজুন
+            </button>
+          </form>
         </search>
 
         <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
@@ -118,7 +137,9 @@ export function AdminArticleList({ articles, siteUrl }: AdminArticleListProps) {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setStatusFilter(tab.id)}
+              onClick={() => {
+                navigateWithFilters(tab.id, query);
+              }}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 statusFilter === tab.id
                   ? "bg-white text-slate-900 shadow-xs"
@@ -133,13 +154,13 @@ export function AdminArticleList({ articles, siteUrl }: AdminArticleListProps) {
 
       {/* Articles Table / List */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        {filtered.length === 0 ? (
+        {articles.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
             কোনো সংবাদ পাওয়া যায়নি।
           </div>
         ) : (
           <div className="divide-y divide-slate-200">
-            {filtered.map((article) => {
+            {articles.map((article) => {
               const cat = CATEGORY_BY_KEY[article.category];
               const dateBn = formatBengaliDate(
                 article.publishedAt || article.createdAt
@@ -236,7 +257,7 @@ export function AdminArticleList({ articles, siteUrl }: AdminArticleListProps) {
                       <span>সম্পাদনা</span>
                     </Link>
 
-                    {article.published && (
+                    {article.published ? (
                       <Link
                         href={`/news/${article.slug}`}
                         target="_blank"
@@ -245,6 +266,18 @@ export function AdminArticleList({ articles, siteUrl }: AdminArticleListProps) {
                         className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:text-emerald-700"
                       >
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/news/${article.slug}?preview=true`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="খসড়া প্রিভিউ দেখুন"
+                        title="খসড়া প্রিভিউ"
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100"
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>প্রিভিউ</span>
                       </Link>
                     )}
 

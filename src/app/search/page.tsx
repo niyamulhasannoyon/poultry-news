@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import {
   getActiveMarketRate,
-  getPublishedArticles,
+  getPaginatedPublishedArticles,
   getStudioSettings,
 } from "@/lib/data";
 import { PortalHeader } from "@/components/PortalHeader";
 import { MarketRateTicker } from "@/components/MarketRateTicker";
 import { ArticleCard } from "@/components/ArticleCard";
+import { Pagination } from "@/components/Pagination";
 import { PortalFooter } from "@/components/PortalFooter";
 import { toBengaliNumber } from "@/lib/bengali";
 
@@ -17,13 +18,19 @@ export const dynamic = "force-dynamic";
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const { q = "" } = await searchParams;
+  const { q = "", page: pageParam = "1" } = await searchParams;
   const trimmed = q.trim();
+  const parsedPage = Number.parseInt(pageParam, 10);
+  const currentPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-  const [articles, marketRate, settings] = await Promise.all([
-    trimmed ? getPublishedArticles({ query: trimmed }) : getPublishedArticles({ limit: 9 }),
+  const [paginated, marketRate, settings] = await Promise.all([
+    getPaginatedPublishedArticles({
+      query: trimmed || undefined,
+      page: currentPage,
+      pageSize: 12,
+    }),
     getActiveMarketRate(),
     getStudioSettings(),
   ]);
@@ -43,7 +50,7 @@ export default async function SearchPage({
             <Search className="h-5 w-5 text-orange-600" aria-hidden="true" />
             <h1 className="text-xl font-bold sm:text-2xl">
               {trimmed
-                ? `“${trimmed}” অনুসন্ধানের ফলাফল (${toBengaliNumber(articles.length)}টি)`
+                ? `“${trimmed}” অনুসন্ধানের ফলাফল (${toBengaliNumber(paginated.total)}টি)`
                 : "সংবাদ অনুসন্ধান"}
             </h1>
           </div>
@@ -72,7 +79,7 @@ export default async function SearchPage({
           </search>
         </div>
 
-        {articles.length === 0 ? (
+        {paginated.articles.length === 0 ? (
           <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center">
             <p className="text-base font-semibold text-slate-600">
               দুঃখিত, এই বিষয়ে কোনো সংবাদ পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজে দেখুন।
@@ -85,11 +92,20 @@ export default async function SearchPage({
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article) => (
-              <ArticleCard key={article.id} article={article} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {paginated.articles.map((article) => (
+                <ArticleCard key={article.id} article={article} />
+              ))}
+            </div>
+
+            <Pagination
+              currentPage={paginated.page}
+              totalPages={paginated.totalPages}
+              basePath="/search"
+              queryParams={trimmed ? { q: trimmed } : undefined}
+            />
+          </>
         )}
       </main>
 

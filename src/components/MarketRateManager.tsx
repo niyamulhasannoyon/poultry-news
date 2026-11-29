@@ -3,7 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Save, Image as ImageIcon, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Save,
+  Image as ImageIcon,
+  CheckCircle2,
+  AlertCircle,
+  Edit3,
+  Trash2,
+  X,
+} from "lucide-react";
 import { formatBengaliDate } from "@/lib/bengali";
 
 export interface MarketRateRow {
@@ -29,6 +37,9 @@ interface MarketRateManagerProps {
 
 export function MarketRateManager({ activeRate, history }: MarketRateManagerProps) {
   const router = useRouter();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingIsActive, setEditingIsActive] = useState<boolean>(false);
+
   const [dateLabelBn, setDateLabelBn] = useState(
     formatBengaliDate(new Date())
   );
@@ -45,17 +56,59 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
   const [note, setNote] = useState(activeRate?.note ?? "");
 
   const [saving, setSaving] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  function startEdit(item: MarketRateRow) {
+    setEditingId(item.id);
+    setEditingIsActive(item.isActive);
+    setDateLabelBn(item.dateLabelBn);
+    setRedEggPrice(item.redEggPrice);
+    setWhiteEggPrice(item.whiteEggPrice);
+    setEggUnit(item.eggUnit);
+    setBroilerPrice(item.broilerPrice);
+    setSonaliPrice(item.sonaliPrice);
+    setCockPrice(item.cockPrice);
+    setChickenUnit(item.chickenUnit);
+    setMarketLocation(item.marketLocation);
+    setNote(item.note ?? "");
+    setSuccessMsg(null);
+    setErrorMsg(null);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditingIsActive(false);
+    setDateLabelBn(formatBengaliDate(new Date()));
+    setRedEggPrice(activeRate?.redEggPrice ?? "১১.৫০");
+    setWhiteEggPrice(activeRate?.whiteEggPrice ?? "১১.০০");
+    setEggUnit(activeRate?.eggUnit ?? "টাকা / পিস");
+    setBroilerPrice(activeRate?.broilerPrice ?? "১৭৫ - ১৮০");
+    setSonaliPrice(activeRate?.sonaliPrice ?? "২৯৫ - ৩১০");
+    setCockPrice(activeRate?.cockPrice ?? "২৬০ - ২৭৫");
+    setChickenUnit(activeRate?.chickenUnit ?? "টাকা / কেজি");
+    setMarketLocation(
+      activeRate?.marketLocation ?? "তেজগাঁও, কাপ্তানবাজার ও গাজীপুর পাইকারি গড়"
+    );
+    setNote(activeRate?.note ?? "");
+    setErrorMsg(null);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setSuccess(false);
+    setSuccessMsg(null);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/market-rates", {
-        method: "POST",
+      const endpoint = editingId
+        ? `/api/market-rates/${editingId}`
+        : "/api/market-rates";
+      const method = editingId ? "PATCH" : "POST";
+
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           dateLabelBn,
@@ -68,16 +121,46 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
           chickenUnit,
           marketLocation,
           note,
+          ...(editingId ? { isActive: editingIsActive } : {}),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "সংরক্ষণ করা যায়নি");
-      setSuccess(true);
+
+      if (editingId) {
+        setEditingId(null);
+        setSuccessMsg("বাজারদর সফলভাবে সংশোধন করা হয়েছে!");
+      } else {
+        setSuccessMsg("আজকের বাজারদর সফলভাবে হালনাগাদ করা হয়েছে!");
+      }
       router.refresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "ত্রুটি হয়েছে।");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    setDeletingId(id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await fetch(`/api/market-rates/${id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "মুছে ফেলা যায়নি।");
+      if (editingId === id) {
+        cancelEdit();
+      }
+      setConfirmDeleteId(null);
+      setSuccessMsg("বাজারদরের এন্ট্রিটি মুছে ফেলা হয়েছে।");
+      router.refresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "মুছে ফেলতে সমস্যা হয়েছে।");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -90,28 +173,42 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              আজকের পাইকারি বাজারদর আপডেট করুন
+              {editingId
+                ? "সংরক্ষিত বাজারদর সংশোধন করুন"
+                : "আজকের পাইকারি বাজারদর আপডেট করুন"}
             </h2>
             <p className="text-xs text-slate-500">
               সংরক্ষণের সাথে সাথেই পোর্টালের টিকার ও ফটোকার্ড স্টুডিওতে আপডেট হবে।
             </p>
           </div>
-          <Link
-            href="/admin/photocard?template=market-rate"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-800 hover:bg-orange-100"
-          >
-            <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>বাজারদর ফটোকার্ড বানান</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            {editingId && (
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>বাতিল</span>
+              </button>
+            )}
+            <Link
+              href="/admin/photocard?template=market-rate"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-800 hover:bg-orange-100"
+            >
+              <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>বাজারদর ফটোকার্ড বানান</span>
+            </Link>
+          </div>
         </div>
 
-        {success && (
+        {successMsg && (
           <div
             role="status"
             className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900"
           >
             <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-            <span>আজকের বাজারদর সফলভাবে হালনাগাদ করা হয়েছে!</span>
+            <span>{successMsg}</span>
           </div>
         )}
 
@@ -310,13 +407,37 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
           />
         </div>
 
+        {editingId && (
+          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
+            <label
+              htmlFor="mr-active-toggle"
+              className="text-xs font-bold text-slate-800"
+            >
+              পোর্টালে সক্রিয় বাজারদর হিসেবে দেখান
+            </label>
+            <input
+              id="mr-active-toggle"
+              type="checkbox"
+              checked={editingIsActive}
+              onChange={(e) => setEditingIsActive(e.target.checked)}
+              className="h-4 w-4 accent-emerald-700"
+            />
+          </div>
+        )}
+
         <button
           type="submit"
           disabled={saving}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
-          <span>{saving ? "হালনাগাদ হচ্ছে..." : "আজকের বাজারদর প্রকাশ করুন"}</span>
+          <span>
+            {saving
+              ? "হালনাগাদ হচ্ছে..."
+              : editingId
+                ? "পরিবর্তন সংরক্ষণ করুন"
+                : "আজকের বাজারদর প্রকাশ করুন"}
+          </span>
         </button>
       </form>
 
@@ -326,25 +447,81 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
           সাম্প্রতিক বাজারদর ইতিহাস
         </h2>
         <div className="divide-y divide-slate-100">
-          {history.map((item) => (
-            <div key={item.id} className="py-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900">{item.dateLabelBn}</span>
-                {item.isActive && (
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                    বর্তমানে সক্রিয়
-                  </span>
-                )}
-              </div>
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-slate-700 tabular-nums-bn">
-                <div>লাল ডিম: ৳{item.redEggPrice}</div>
-                <div>সাদা ডিম: ৳{item.whiteEggPrice}</div>
-                <div>ব্রয়লার: ৳{item.broilerPrice}</div>
-                <div>সোনালী: ৳{item.sonaliPrice}</div>
-                <div>কক: ৳{item.cockPrice}</div>
-              </div>
+          {history.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500">
+              এখনো কোনো বাজারদরের ইতিহাস নেই।
             </div>
-          ))}
+          ) : (
+            history.map((item) => (
+              <div
+                key={item.id}
+                className={`py-3 text-xs ${
+                  editingId === item.id ? "rounded-xl bg-orange-50/70 px-2.5" : ""
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-900">
+                      {item.dateLabelBn}
+                    </span>
+                    {item.isActive && (
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                        বর্তমানে সক্রিয়
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(item)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      <Edit3 className="h-3 w-3" aria-hidden="true" />
+                      <span>সম্পাদনা</span>
+                    </button>
+
+                    {confirmDeleteId === item.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.id)}
+                          disabled={deletingId === item.id}
+                          className="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-red-700 disabled:opacity-60"
+                        >
+                          {deletingId === item.id ? "মুছছে..." : "নিশ্চিত"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600"
+                        >
+                          না
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(item.id)}
+                        aria-label="বাজারদর মুছুন"
+                        className="inline-flex items-center rounded-lg border border-red-200 bg-red-50 p-1 text-red-700 hover:bg-red-100"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-slate-700 tabular-nums-bn">
+                  <div>লাল ডিম: ৳{item.redEggPrice}</div>
+                  <div>সাদা ডিম: ৳{item.whiteEggPrice}</div>
+                  <div>ব্রয়লার: ৳{item.broilerPrice}</div>
+                  <div>সোনালী: ৳{item.sonaliPrice}</div>
+                  <div>কক: ৳{item.cockPrice}</div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

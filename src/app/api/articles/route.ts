@@ -1,11 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { ArticleCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminSessionFromRequest } from "@/lib/auth";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize";
 import { estimateReadingTimeMinutes, generateSlug } from "@/lib/bengali";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
+import { createArticleSchema } from "@/lib/validations";
+
+const ARTICLE_LIST_SELECT = {
+  id: true,
+  title: true,
+  photocardLine1: true,
+  photocardLine2: true,
+  photocardSubtitle: true,
+  slug: true,
+  excerpt: true,
+  category: true,
+  sourceName: true,
+  sourceUrl: true,
+  featuredImage: true,
+  imageCaption: true,
+  published: true,
+  featured: true,
+  readingTimeMinutes: true,
+  publishedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<string> {
   const cleanBase = baseSlug || `news-${Date.now().toString(36)}`;
@@ -25,33 +46,61 @@ async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<s
   }
 }
 
-function isValidCategory(value: unknown): value is ArticleCategory {
-  return (
-    typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(CATEGORY_BY_KEY, value)
-  );
-}
-
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const scope = searchParams.get("scope");
+  const pageParam = Number.parseInt(searchParams.get("page") || "1", 10);
+  const limitParam = Number.parseInt(searchParams.get("limit") || "20", 10);
+  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+  const take =
+    Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, 50) : 20;
+  const skip = (page - 1) * take;
 
   if (scope === "all") {
     const session = await getAdminSessionFromRequest(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const articles = await prisma.article.findMany({
-      orderBy: [{ createdAt: "desc" }],
+    const [articles, total] = await Promise.all([
+      prisma.article.findMany({
+        orderBy: [{ createdAt: "desc" }],
+        select: ARTICLE_LIST_SELECT,
+        skip,
+        take,
+      }),
+      prisma.article.count(),
+    ]);
+    return NextResponse.json({
+      articles,
+      pagination: {
+        page,
+        limit: take,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / take)),
+      },
     });
-    return NextResponse.json({ articles });
   }
 
-  const articles = await prisma.article.findMany({
-    where: { published: true },
-    orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
+  const [articles, total] = await Promise.all([
+    prisma.article.findMany({
+      where: { published: true },
+      orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
+      select: ARTICLE_LIST_SELECT,
+      skip,
+      take,
+    }),
+    prisma.article.count({ where: { published: true } }),
+  ]);
+
+  return NextResponse.json({
+    articles,
+    pagination: {
+      page,
+      limit: take,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / take)),
+    },
   });
-  return NextResponse.json({ articles });
 }
 
 export async function POST(request: NextRequest) {
@@ -61,21 +110,21 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const title = typeof body?.title === "string" ? body.title.trim() : "";
-    const rawContent = typeof body?.content === "string" ? body.content : "";
-    const sourceName = typeof body?.sourceName === "string" ? body.sourceName.trim() : "";
-    const featuredImage = typeof body?.featuredImage === "string" ? body.featuredImage.trim() : "";
-    const category = isValidCategory(body?.category) ? body.category : ArticleCategory.POULTRY_NEWS;
-
-    if (!title || !sourceName || !featuredImage) {
+    const rawBody = await request.json().catch(() => null);
+    const parsed = createArticleSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "শিরোনাম, সোর্সের নাম এবং ফিচার্ড ছবি অবশ্যই দিতে হবে।" },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "শিরোনাম, সোর্সের নাম এবং ফিচার্ড ছবি সঠিকভাবে দিন।",
+        },
         { status: 400 }
       );
     }
 
-    const sanitizedContent = sanitizeArticleHtml(rawContent);
+    const input = parsed.data;
+    const sanitizedContent = sanitizeArticleHtml(input.content);
     const plainText = htmlToPlainText(sanitizedContent);
     if (!plainText) {
       return NextResponse.json(
@@ -84,35 +133,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const rawSlug = typeof body?.slug === "string" && body.slug.trim()
-      ? body.slug.trim()
-      : generateSlug(title, "english");
+    const rawSlug = input.slug || generateSlug(input.title, "english");
     const uniqueSlug = await ensureUniqueSlug(
       rawSlug.replace(/\s+/g, "-").replace(/^-|-$/g, "")
     );
 
-    const excerptInput = typeof body?.excerpt === "string" ? body.excerpt.trim() : "";
-    const excerpt = excerptInput || plainText.slice(0, 180) + (plainText.length > 180 ? "…" : "");
+    const excerpt =
+      input.excerpt ||
+      plainText.slice(0, 180) + (plainText.length > 180 ? "…" : "");
 
-    const sourceUrl =
-      typeof body?.sourceUrl === "string" && body.sourceUrl.trim()
-        ? body.sourceUrl.trim()
-        : null;
-    if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
-      return NextResponse.json(
-        { error: "মূল সোর্স লিংকটি অবশ্যই http:// বা https:// দিয়ে শুরু হতে হবে।" },
-        { status: 400 }
-      );
-    }
-
-    const published = Boolean(body?.published);
-    const featured = Boolean(body?.featured);
-    const publishedAt = published
-      ? body?.publishedAt
-        ? new Date(body.publishedAt)
-        : new Date()
-      : null;
-
+    const published = input.published;
+    const featured = input.featured;
+    const publishedAt = published ? input.publishedAt ?? new Date() : null;
     const readingTimeMinutes = estimateReadingTimeMinutes(plainText);
 
     const article = await prisma.$transaction(async (tx) => {
@@ -124,30 +156,18 @@ export async function POST(request: NextRequest) {
       }
       return tx.article.create({
         data: {
-          title,
-          photocardLine1:
-            typeof body?.photocardLine1 === "string" && body.photocardLine1.trim()
-              ? body.photocardLine1.trim()
-              : null,
-          photocardLine2:
-            typeof body?.photocardLine2 === "string" && body.photocardLine2.trim()
-              ? body.photocardLine2.trim()
-              : null,
-          photocardSubtitle:
-            typeof body?.photocardSubtitle === "string" && body.photocardSubtitle.trim()
-              ? body.photocardSubtitle.trim()
-              : null,
+          title: input.title,
+          photocardLine1: input.photocardLine1 ?? null,
+          photocardLine2: input.photocardLine2 ?? null,
+          photocardSubtitle: input.photocardSubtitle ?? null,
           slug: uniqueSlug,
           excerpt,
           content: sanitizedContent,
-          category,
-          sourceName,
-          sourceUrl,
-          featuredImage,
-          imageCaption:
-            typeof body?.imageCaption === "string" && body.imageCaption.trim()
-              ? body.imageCaption.trim()
-              : null,
+          category: input.category,
+          sourceName: input.sourceName,
+          sourceUrl: input.sourceUrl ?? null,
+          featuredImage: input.featuredImage,
+          imageCaption: input.imageCaption ?? null,
           published,
           featured,
           readingTimeMinutes,
@@ -159,6 +179,7 @@ export async function POST(request: NextRequest) {
     revalidatePath("/");
     revalidatePath(`/news/${article.slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[article.category].slug}`);
+    revalidatePath("/sitemap.xml");
 
     return NextResponse.json({ article }, { status: 201 });
   } catch (error) {

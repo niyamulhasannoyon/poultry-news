@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { getAdminSessionFromRequest } from "@/lib/auth";
+import {
+  uploadImageToStorage,
+  type AllowedImageExtension,
+} from "@/lib/storage";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
-function detectImageExtension(buffer: Buffer): "jpg" | "png" | "webp" | null {
+function detectImageExtension(buffer: Buffer): AllowedImageExtension | null {
   if (buffer.length < 12) return null;
 
   // JPEG: FF D8 FF
@@ -51,6 +52,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "কোনো ছবি নির্বাচন করা হয়নি।" }, { status: 400 });
     }
 
+    if (file.size === 0) {
+      return NextResponse.json({ error: "খালি ফাইল আপলোড করা যাবে না।" }, { status: 400 });
+    }
+
     if (file.size > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
         { error: "ছবির সাইজ ৫ মেগাবাইটের বেশি হতে পারবে না।" },
@@ -69,15 +74,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
+    const result = await uploadImageToStorage(buffer, ext);
 
-    const filename = `${randomUUID()}.${ext}`;
-    const destination = path.join(uploadDir, filename);
-    await writeFile(destination, buffer);
-
-    return NextResponse.json({ url: `/uploads/${filename}` }, { status: 201 });
+    return NextResponse.json(
+      { url: result.url, provider: result.provider },
+      { status: 201 }
+    );
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.startsWith("STORAGE_NOT_CONFIGURED")) {
+      console.error("Storage configuration missing:", message);
+      return NextResponse.json(
+        {
+          error:
+            "ক্লাউড স্টোরেজ (Cloudinary বা Supabase Storage) কনফিগার করা হয়নি। অনুগ্রহ করে এনভায়রনমেন্ট ভ্যারিয়েবল সেট করুন।",
+        },
+        { status: 503 }
+      );
+    }
+
     console.error("Upload error:", error);
     return NextResponse.json(
       { error: "ছবি আপলোড করতে ব্যর্থ হয়েছে।" },

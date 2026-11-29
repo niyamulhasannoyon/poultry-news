@@ -5,7 +5,19 @@ import { formatBengaliDate } from "../src/lib/bengali";
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminEmail = process.env.ADMIN_EMAIL || "admin@akhipoultry.com";
+  const isProd = process.env.NODE_ENV === "production";
+  if (isProd && !process.env.ADMIN_PASSWORD) {
+    throw new Error(
+      "ADMIN_PASSWORD environment variable must be explicitly set when seeding in production."
+    );
+  }
+  if (isProd && !process.env.ADMIN_EMAIL) {
+    throw new Error(
+      "ADMIN_EMAIL environment variable must be explicitly set when seeding in production."
+    );
+  }
+
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@akhipoultry.com").trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || "AkhiPoultry@2026";
   const adminName = process.env.ADMIN_NAME || "আখি পোল্ট্রি এডিটর";
 
@@ -13,10 +25,7 @@ async function main() {
 
   await prisma.adminUser.upsert({
     where: { email: adminEmail },
-    update: {
-      name: adminName,
-      passwordHash,
-    },
+    update: {},
     create: {
       email: adminEmail,
       name: adminName,

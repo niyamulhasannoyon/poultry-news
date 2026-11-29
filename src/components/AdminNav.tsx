@@ -8,6 +8,7 @@ import {
   PlusCircle,
   TrendingUp,
   Image as ImageIcon,
+  Settings,
   ExternalLink,
   LogOut,
 } from "lucide-react";
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: "/admin/articles/new", label: "নতুন সংবাদ", icon: PlusCircle, exact: false },
   { href: "/admin/market-rates", label: "বাজার দর", icon: TrendingUp, exact: false },
   { href: "/admin/photocard", label: "ফটোকার্ড স্টুডিও", icon: ImageIcon, exact: false },
+  { href: "/admin/settings", label: "সেটিংস", icon: Settings, exact: false },
 ];
 
 export function AdminNav({ adminName = "এডিটর" }: AdminNavProps) {

@@ -5,17 +5,56 @@ import {
   signAdminToken,
   verifyPassword,
 } from "@/lib/auth";
+import { loginSchema } from "@/lib/validations";
+import {
+  checkRateLimit,
+  getClientIp,
+  recordRateLimitAttempt,
+  resetRateLimit,
+} from "@/lib/rate-limit";
+
+const WINDOW_SECONDS = 15 * 60; // 15 minutes
+const MAX_ATTEMPTS_PER_IP_EMAIL = 5;
+const MAX_ATTEMPTS_PER_IP = 15;
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-    const password = typeof body?.password === "string" ? body.password : "";
+    const rawBody = await request.json().catch(() => null);
+    const parsed = loginSchema.safeParse(rawBody);
 
-    if (!email || !password) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "ইমেইল এবং পাসওয়ার্ড দুটিই প্রদান করুন।" },
+        { error: parsed.error.issues[0]?.message || "ইমেইল এবং পাসওয়ার্ড দুটিই প্রদান করুন।" },
         { status: 400 }
+      );
+    }
+
+    const { email, password } = parsed.data;
+    const ip = getClientIp(request);
+    const ipEmailKey = `login:ip_email:${ip}:${email}`;
+    const ipKey = `login:ip:${ip}`;
+
+    const [ipEmailCheck, ipCheck] = await Promise.all([
+      checkRateLimit(ipEmailKey, MAX_ATTEMPTS_PER_IP_EMAIL, WINDOW_SECONDS),
+      checkRateLimit(ipKey, MAX_ATTEMPTS_PER_IP, WINDOW_SECONDS),
+    ]);
+
+    if (!ipEmailCheck.allowed || !ipCheck.allowed) {
+      const retryAfter = Math.max(
+        ipEmailCheck.retryAfterSeconds,
+        ipCheck.retryAfterSeconds
+      );
+      return NextResponse.json(
+        {
+          error:
+            "অনেকবার ভুল লগইন চেষ্টা করা হয়েছে। নিরাপত্তার স্বার্থে ১৫ মিনিট পর আবার চেষ্টা করুন।",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(retryAfter),
+          },
+        }
       );
     }
 
@@ -23,20 +62,20 @@ export async function POST(request: NextRequest) {
       where: { email },
     });
 
-    if (!admin) {
+    const valid = admin ? await verifyPassword(password, admin.passwordHash) : false;
+
+    if (!admin || !valid) {
+      await Promise.all([
+        recordRateLimitAttempt(ipEmailKey, MAX_ATTEMPTS_PER_IP_EMAIL, WINDOW_SECONDS),
+        recordRateLimitAttempt(ipKey, MAX_ATTEMPTS_PER_IP, WINDOW_SECONDS),
+      ]);
       return NextResponse.json(
         { error: "ইমেইল বা পাসওয়ার্ড সঠিক নয়।" },
         { status: 401 }
       );
     }
 
-    const valid = await verifyPassword(password, admin.passwordHash);
-    if (!valid) {
-      return NextResponse.json(
-        { error: "ইমেইল বা পাসওয়ার্ড সঠিক নয়।" },
-        { status: 401 }
-      );
-    }
+    await resetRateLimit(ipEmailKey);
 
     const token = await signAdminToken({
       sub: admin.id,
@@ -54,7 +93,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    response.cookies.set(getSessionCookieOptions().name, token, getSessionCookieOptions());
+    const cookieOpts = getSessionCookieOptions();
+    response.cookies.set(cookieOpts.name, token, cookieOpts);
     return response;
   } catch (error) {
     console.error("Login error:", error);

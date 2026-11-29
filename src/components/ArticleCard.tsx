@@ -1,9 +1,11 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import type { ArticleCategory } from "@prisma/client";
 import { Clock, Newspaper } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { formatBengaliDate, formatReadingTimeBn } from "@/lib/bengali";
+import { isOptimizableImageSrc } from "@/lib/site";
 
 export interface PublicArticleSummary {
   id: string;
@@ -28,6 +30,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
   const dateLabel = formatBengaliDate(article.publishedAt ?? article.createdAt, {
     includeWeekday: false,
   });
+  const canOptimize = isOptimizableImageSrc(article.featuredImage);
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md">
@@ -35,15 +38,14 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
         href={`/news/${article.slug}`}
         className="relative block aspect-[16/10] w-full overflow-hidden bg-slate-100"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={article.featuredImage}
           alt={article.title}
-          width={800}
-          height={500}
-          loading={priority ? undefined : "lazy"}
-          fetchPriority={priority ? "high" : undefined}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+          preload={priority ? true : undefined}
+          unoptimized={!canOptimize}
+          className="object-cover transition duration-300 group-hover:scale-[1.03]"
         />
         <span
           className={`absolute left-3 top-3 rounded-full border px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${cat.badgeClass}`}

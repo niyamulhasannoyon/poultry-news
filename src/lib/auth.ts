@@ -13,9 +13,21 @@ export interface AdminSessionPayload {
   role: string;
 }
 
+const DEV_FALLBACK_AUTH_SECRET =
+  "akhi-poultry-farm-local-dev-secret-change-in-production-2026";
+
 function getSecretKey(): Uint8Array {
-  const secret = process.env.AUTH_SECRET || "akhi-poultry-farm-local-dev-secret-change-in-production-2026";
-  return new TextEncoder().encode(secret);
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (process.env.NODE_ENV === "production") {
+    if (!secret || secret.length < 32) {
+      throw new Error(
+        "AUTH_SECRET must be set to a strong random string of at least 32 characters in production."
+      );
+    }
+    return new TextEncoder().encode(secret);
+  }
+
+  return new TextEncoder().encode(secret || DEV_FALLBACK_AUTH_SECRET);
 }
 
 export async function hashPassword(password: string): Promise<string> {
