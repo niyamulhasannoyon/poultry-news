@@ -1,0 +1,663 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { ArticleCategory } from "@prisma/client";
+import {
+  Save,
+  Upload,
+  Sparkles,
+  ArrowLeft,
+  Calendar,
+  ExternalLink,
+  AlertCircle,
+} from "lucide-react";
+import { CATEGORIES, SOURCE_PRESETS } from "@/lib/categories";
+import {
+  formatBengaliDate,
+  generateSlug,
+  splitHeadlineForPhotocard,
+} from "@/lib/bengali";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import {
+  FacebookHelperDialog,
+  type FacebookHelperArticle,
+} from "@/components/FacebookHelperDialog";
+
+export interface EditableArticle {
+  id: string;
+  title: string;
+  photocardLine1: string | null;
+  photocardLine2: string | null;
+  photocardSubtitle: string | null;
+  slug: string;
+  excerpt: string;
+  content: string;
+  category: ArticleCategory;
+  sourceName: string;
+  sourceUrl: string | null;
+  featuredImage: string;
+  imageCaption: string | null;
+  published: boolean;
+  featured: boolean;
+  publishedAt: string | null;
+}
+
+interface ArticleEditorFormProps {
+  mode: "create" | "edit";
+  initialArticle?: EditableArticle;
+  siteUrl: string;
+}
+
+function toDateInputValue(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  return d.toISOString().slice(0, 10);
+}
+
+export function ArticleEditorForm({
+  mode,
+  initialArticle,
+  siteUrl,
+}: ArticleEditorFormProps) {
+  const router = useRouter();
+
+  const [title, setTitle] = useState(initialArticle?.title ?? "");
+  const [slug, setSlug] = useState(initialArticle?.slug ?? "");
+  const [slugMode, setSlugMode] = useState<"english" | "bengali">("english");
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(
+    Boolean(initialArticle?.slug)
+  );
+  const [category, setCategory] = useState<ArticleCategory>(
+    initialArticle?.category ?? "POULTRY_NEWS"
+  );
+  const [sourceName, setSourceName] = useState(
+    initialArticle?.sourceName ?? "সমকাল"
+  );
+  const [sourceUrl, setSourceUrl] = useState(initialArticle?.sourceUrl ?? "");
+  const [featuredImage, setFeaturedImage] = useState(
+    initialArticle?.featuredImage ?? "/images/seed/broiler-farm-bd.jpg"
+  );
+  const [imageCaption, setImageCaption] = useState(
+    initialArticle?.imageCaption ?? ""
+  );
+  const [excerpt, setExcerpt] = useState(initialArticle?.excerpt ?? "");
+  const [content, setContent] = useState(initialArticle?.content ?? "");
+  const [photocardLine1, setPhotocardLine1] = useState(
+    initialArticle?.photocardLine1 ?? ""
+  );
+  const [photocardLine2, setPhotocardLine2] = useState(
+    initialArticle?.photocardLine2 ?? ""
+  );
+  const [photocardSubtitle, setPhotocardSubtitle] = useState(
+    initialArticle?.photocardSubtitle ?? ""
+  );
+  const [published, setPublished] = useState(initialArticle?.published ?? true);
+  const [featured, setFeatured] = useState(initialArticle?.featured ?? false);
+  const [publishDate, setPublishDate] = useState(
+    toDateInputValue(initialArticle?.publishedAt)
+  );
+
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fbHelperArticle, setFbHelperArticle] =
+    useState<FacebookHelperArticle | null>(null);
+
+  function handleTitleChange(nextTitle: string) {
+    setTitle(nextTitle);
+    if (!slugManuallyEdited) {
+      setSlug(generateSlug(nextTitle, slugMode));
+    }
+  }
+
+  function handleRegenerateSlug(nextMode: "english" | "bengali") {
+    setSlugMode(nextMode);
+    setSlugManuallyEdited(false);
+    setSlug(generateSlug(title, nextMode));
+  }
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setErrorMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Upload failed");
+      setFeaturedImage(data.url);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "ছবি আপলোড করতে ব্যর্থ হয়েছে।"
+      );
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setErrorMsg(null);
+
+    try {
+      const endpoint =
+        mode === "create"
+          ? "/api/articles"
+          : `/api/articles/${initialArticle?.id}`;
+      const method = mode === "create" ? "POST" : "PATCH";
+
+      const res = await fetch(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          slug,
+          category,
+          sourceName,
+          sourceUrl,
+          featuredImage,
+          imageCaption,
+          excerpt,
+          content,
+          photocardLine1,
+          photocardLine2,
+          photocardSubtitle,
+          published,
+          featured,
+          publishedAt: published
+            ? new Date(`${publishDate}T09:00:00+06:00`).toISOString()
+            : null,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "সংবাদ সেভ করা যায়নি।");
+      }
+
+      const saved = data.article;
+      router.refresh();
+
+      if (saved.published) {
+        setFbHelperArticle({
+          id: saved.id,
+          title: saved.title,
+          slug: saved.slug,
+          excerpt: saved.excerpt,
+          category: saved.category,
+          sourceName: saved.sourceName,
+        });
+      } else {
+        router.push("/admin");
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে।"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const autoSplit = splitHeadlineForPhotocard(title);
+  const formattedBnDate = formatBengaliDate(
+    new Date(`${publishDate}T09:00:00+06:00`)
+  );
+
+  return (
+    <>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>সংবাদ তালিকায় ফিরুন</span>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === "edit" && initialArticle && (
+              <Link
+                href={`/admin/photocard?articleId=${initialArticle.id}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800 hover:bg-orange-100"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>ফটোকার্ড তৈরি</span>
+              </Link>
+            )}
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-orange-700 disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {saving
+                  ? "সংরক্ষণ হচ্ছে..."
+                  : published
+                    ? "প্রকাশ করুন ও শেয়ার হেল্পার খুলুন"
+                    : "খসড়া হিসেবে সেভ করুন"}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Primary Content Column */}
+          <div className="space-y-5 lg:col-span-8">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div>
+                <label
+                  htmlFor="article-title"
+                  className="mb-1.5 block text-sm font-bold text-slate-800"
+                >
+                  সংবাদের শিরোনাম <span className="text-red-600">*</span>
+                </label>
+                <input
+                  id="article-title"
+                  name="title"
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => handleTitleChange(e.target.value)}
+                  placeholder="যেমন: শীতের আগে ব্রয়লার ও ফিডের বাজারে স্বস্তি..."
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-bold text-slate-900"
+                />
+              </div>
+
+              {/* URL Slug Control */}
+              <div>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="article-slug"
+                    className="text-xs font-bold text-slate-700"
+                  >
+                    URL স্লাগ (`/news/{slug || "..."}`)
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleRegenerateSlug("english")}
+                      className={`rounded-md px-2 py-1 text-[11px] font-bold ${
+                        slugMode === "english"
+                          ? "bg-slate-900 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      ইংরেজি অটো-স্লাগ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRegenerateSlug("bengali")}
+                      className={`rounded-md px-2 py-1 text-[11px] font-bold ${
+                        slugMode === "bengali"
+                          ? "bg-slate-900 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      বাংলা ইউনিকোড স্লাগ
+                    </button>
+                  </div>
+                </div>
+                <input
+                  id="article-slug"
+                  name="slug"
+                  type="text"
+                  required
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugManuallyEdited(true);
+                    setSlug(e.target.value);
+                  }}
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-mono text-xs text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="article-excerpt"
+                  className="mb-1.5 block text-sm font-bold text-slate-800"
+                >
+                  সংক্ষিপ্ত সারসংক্ষেপ (টিজার ও OpenGraph বিবরণ)
+                </label>
+                <textarea
+                  id="article-excerpt"
+                  name="excerpt"
+                  rows={2}
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder="খালি রাখলে মূল সংবাদ থেকে স্বয়ংক্রিয়ভাবে তৈরি হবে..."
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900"
+                />
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-sm font-bold text-slate-800">
+                  সংবাদের বিস্তারিত বিবরণ <span className="text-red-600">*</span>
+                </span>
+                <RichTextEditor value={content} onChange={setContent} />
+              </div>
+            </div>
+
+            {/* Photocard Line Overrides */}
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Sparkles className="h-4 w-4 text-orange-600" aria-hidden="true" />
+                <span>ফটোকার্ড হেডলাইন কাস্টমাইজেশন (ঐচ্ছিক)</span>
+              </div>
+              <p className="text-xs text-slate-500">
+                খালি রাখলে ফটোকার্ড স্টুডিও স্বয়ংক্রিয়ভাবে শিরোনামটি দুই লাইনে ভাগ করে নেবে।
+              </p>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="pc-l1"
+                    className="mb-1 block text-xs font-bold text-slate-700"
+                  >
+                    লাইন ১ (সাদা)
+                  </label>
+                  <input
+                    id="pc-l1"
+                    type="text"
+                    value={photocardLine1}
+                    onChange={(e) => setPhotocardLine1(e.target.value)}
+                    placeholder={autoSplit.line1 || "প্রথম লাইন"}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="pc-l2"
+                    className="mb-1 block text-xs font-bold text-orange-700"
+                  >
+                    লাইন ২ (কমলা হাইলাইট)
+                  </label>
+                  <input
+                    id="pc-l2"
+                    type="text"
+                    value={photocardLine2}
+                    onChange={(e) => setPhotocardLine2(e.target.value)}
+                    placeholder={autoSplit.line2 || "দ্বিতীয় লাইন"}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="pc-sub"
+                  className="mb-1 block text-xs font-bold text-slate-700"
+                >
+                  লাইন ৩ (বক্তা / উপ-শিরোনাম)
+                </label>
+                <input
+                  id="pc-sub"
+                  type="text"
+                  value={photocardSubtitle}
+                  onChange={(e) => setPhotocardSubtitle(e.target.value)}
+                  placeholder="যেমন: — প্রাণিসম্পদ অধিদপ্তর সূত্র"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Sidebar Metadata Column */}
+          <div className="space-y-5 lg:col-span-4">
+            {/* Publish Status & Date */}
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
+                প্রকাশনা সেটিংস
+              </h2>
+
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
+                <div>
+                  <label
+                    htmlFor="publish-switch"
+                    className="block text-sm font-bold text-slate-900"
+                  >
+                    {published ? "সরাসরি প্রকাশিত" : "খসড়া (Draft)"}
+                  </label>
+                  <span className="text-xs text-slate-500">
+                    পোর্টালে পাঠকদের জন্য দৃশ্যমান হবে
+                  </span>
+                </div>
+                <input
+                  id="publish-switch"
+                  type="checkbox"
+                  {...({ switch: "" } as Record<string, string>)}
+                  checked={published}
+                  onChange={(e) => setPublished(e.target.checked)}
+                  className="h-5 w-5"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
+                <div>
+                  <label
+                    htmlFor="featured-switch"
+                    className="block text-sm font-bold text-slate-900"
+                  >
+                    হিরো / প্রধান সংবাদ
+                  </label>
+                  <span className="text-xs text-slate-500">
+                    হোমপেজের শীর্ষে বড় কার্ডে দেখান
+                  </span>
+                </div>
+                <input
+                  id="featured-switch"
+                  type="checkbox"
+                  {...({ switch: "" } as Record<string, string>)}
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                  className="h-5 w-5"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="publish-date"
+                  className="mb-1 block text-xs font-bold text-slate-700"
+                >
+                  প্রকাশের তারিখ
+                </label>
+                <input
+                  id="publish-date"
+                  type="date"
+                  value={publishDate}
+                  onChange={(e) => setPublishDate(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+                <div className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>বাংলা ফরম্যাট: {formattedBnDate}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Category & Source Attribution */}
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
+                বিভাগ ও সোর্স তথ্য
+              </h2>
+
+              <div>
+                <label
+                  htmlFor="article-category"
+                  className="mb-1 block text-xs font-bold text-slate-700"
+                >
+                  সংবাদের বিভাগ <span className="text-red-600">*</span>
+                </label>
+                <select
+                  id="article-category"
+                  value={category}
+                  onChange={(e) =>
+                    setCategory(e.target.value as ArticleCategory)
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat.key} value={cat.key}>
+                      {cat.labelBn}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="article-source"
+                  className="mb-1 block text-xs font-bold text-slate-700"
+                >
+                  সোর্সের নাম <span className="text-red-600">*</span>
+                </label>
+                <input
+                  id="article-source"
+                  type="text"
+                  required
+                  value={sourceName}
+                  onChange={(e) => setSourceName(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {SOURCE_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setSourceName(preset)}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition ${
+                        sourceName === preset
+                          ? "border-orange-400 bg-orange-50 text-orange-800"
+                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="article-source-url"
+                  className="mb-1 block text-xs font-bold text-slate-700"
+                >
+                  মূল সোর্স লিংক (ঐচ্ছিক)
+                </label>
+                <div className="relative">
+                  <input
+                    id="article-source-url"
+                    type="url"
+                    value={sourceUrl}
+                    onChange={(e) => setSourceUrl(e.target.value)}
+                    placeholder="https://samakal.com/..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-8 text-xs"
+                  />
+                  <ExternalLink
+                    className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400"
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Featured Image */}
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
+                ফিচার্ড ছবি <span className="text-red-600">*</span>
+              </h2>
+
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 aspect-[16/10]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={featuredImage || "/images/seed/broiler-farm-bd.jpg"}
+                  alt="ফিচার্ড ছবি প্রিভিউ"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-900">
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{uploading ? "আপলোড হচ্ছে..." : "ছবি আপলোড"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageUpload}
+                    className="sr-only"
+                  />
+                </label>
+                <span className="text-[11px] text-slate-500">
+                  JPG, PNG, WebP (সর্বোচ্চ ৫ MB)
+                </span>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="article-image-url"
+                  className="mb-1 block text-xs font-bold text-slate-700"
+                >
+                  অথবা ছবির পাথ / URL
+                </label>
+                <input
+                  id="article-image-url"
+                  type="text"
+                  required
+                  value={featuredImage}
+                  onChange={(e) => setFeaturedImage(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="article-image-caption"
+                  className="mb-1 block text-xs font-bold text-slate-700"
+                >
+                  ছবির ক্যাপশন / ক্রেডিট
+                </label>
+                <input
+                  id="article-image-caption"
+                  type="text"
+                  value={imageCaption}
+                  onChange={(e) => setImageCaption(e.target.value)}
+                  placeholder="যেমন: ছবি: আখি পোল্ট্রি ডেস্ক"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <FacebookHelperDialog
+        article={fbHelperArticle}
+        siteUrl={siteUrl}
+        onClose={() => {
+          setFbHelperArticle(null);
+          router.push("/admin");
+        }}
+      />
+    </>
+  );
+}

@@ -1,0 +1,364 @@
+import React from "react";
+import Link from "next/link";
+import {
+  Clock,
+  Newspaper,
+  TrendingUp,
+  PhoneCall,
+  MessageCircle,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
+import {
+  getActiveMarketRate,
+  getPublishedArticles,
+  getStudioSettings,
+} from "@/lib/data";
+import { CATEGORIES, CATEGORY_BY_KEY } from "@/lib/categories";
+import { formatBengaliDate, formatReadingTimeBn } from "@/lib/bengali";
+import { PortalHeader } from "@/components/PortalHeader";
+import { MarketRateTicker } from "@/components/MarketRateTicker";
+import { ArticleCard } from "@/components/ArticleCard";
+import { PortalFooter } from "@/components/PortalFooter";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [articles, marketRate, settings] = await Promise.all([
+    getPublishedArticles(),
+    getActiveMarketRate(),
+    getStudioSettings(),
+  ]);
+
+  const heroArticle = articles[0] ?? null;
+  const latestArticles = articles.slice(1, 7);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+      <PortalHeader
+        brandName={settings.brandName}
+        brandTagline={settings.brandTagline}
+      />
+
+      <MarketRateTicker rate={marketRate} />
+
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Hero Lead Story + Daily Market Rate Board */}
+        <section
+          aria-label="প্রধান সংবাদ ও আজকের বাজারদর"
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+        >
+          {/* Featured Hero Card */}
+          <div className="lg:col-span-8">
+            {heroArticle ? (
+              <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                <Link
+                  href={`/news/${heroArticle.slug}`}
+                  className="relative block aspect-[16/9] w-full overflow-hidden bg-slate-900"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={heroArticle.featuredImage}
+                    alt={heroArticle.title}
+                    width={1200}
+                    height={675}
+                    fetchPriority="high"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white shadow-sm">
+                      শীর্ষ সংবাদ
+                    </span>
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-bold shadow-sm ${
+                        CATEGORY_BY_KEY[heroArticle.category].badgeClass
+                      }`}
+                    >
+                      {CATEGORY_BY_KEY[heroArticle.category].labelBn}
+                    </span>
+                  </div>
+                </Link>
+
+                <div className="flex flex-1 flex-col justify-between p-5 sm:p-7">
+                  <div>
+                    <div className="mb-2.5 flex flex-wrap items-center gap-2.5 text-xs font-bold text-slate-600">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2.5 py-1 text-orange-800">
+                        <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
+                        সোর্স: {heroArticle.sourceName}
+                      </span>
+                      <span>
+                        {formatBengaliDate(
+                          heroArticle.publishedAt ?? heroArticle.createdAt
+                        )}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-emerald-800">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        {formatReadingTimeBn(heroArticle.readingTimeMinutes)}
+                      </span>
+                    </div>
+
+                    <h1 className="editorial-heading text-2xl font-bold leading-snug text-slate-900 group-hover:text-orange-700 sm:text-3xl">
+                      <Link href={`/news/${heroArticle.slug}`}>
+                        {heroArticle.title}
+                      </Link>
+                    </h1>
+
+                    <p className="font-body mt-3 text-[17px] leading-relaxed text-slate-700">
+                      {heroArticle.excerpt}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                    <Link
+                      href={`/news/${heroArticle.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-orange-600"
+                    >
+                      <span>পুরো প্রতিবেদন পড়ুন</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ) : (
+              <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-slate-500">
+                এখনো কোনো সংবাদ প্রকাশিত হয়নি।
+              </div>
+            )}
+          </div>
+
+          {/* Daily Market Rate Board Widget */}
+          <aside
+            id="market-board"
+            aria-label="আজকের পাইকারি বাজারদর বোর্ড"
+            className="flex flex-col overflow-hidden rounded-3xl border border-emerald-900/15 bg-white shadow-sm lg:col-span-4"
+          >
+            <div className="bg-[#065F46] px-5 py-4 text-white">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-orange-400" aria-hidden="true" />
+                  <h2 className="text-lg font-bold">আজকের বাজারদর</h2>
+                </div>
+                <span className="rounded-full bg-orange-600 px-2.5 py-0.5 text-[11px] font-bold">
+                  পাইকারি গড়
+                </span>
+              </div>
+              {marketRate && (
+                <p className="mt-1 text-xs font-medium text-emerald-100">
+                  {marketRate.dateLabelBn} • {marketRate.marketLocation}
+                </p>
+              )}
+            </div>
+
+            {marketRate ? (
+              <div className="flex flex-1 flex-col justify-between p-5">
+                <div className="space-y-4">
+                  {/* Eggs */}
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-xs font-bold text-slate-500">
+                      <span>ডিমের বাজার</span>
+                      <span>({marketRate.eggUnit})</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-3">
+                        <div className="text-xs font-bold text-slate-700">
+                          লাল ডিম
+                        </div>
+                        <div className="mt-0.5 text-xl font-bold text-orange-700 tabular-nums-bn">
+                          ৳ {marketRate.redEggPrice}
+                        </div>
+                      </div>
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                        <div className="text-xs font-bold text-slate-700">
+                          সাদা ডিম
+                        </div>
+                        <div className="mt-0.5 text-xl font-bold text-slate-900 tabular-nums-bn">
+                          ৳ {marketRate.whiteEggPrice}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Chickens */}
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-xs font-bold text-slate-500">
+                      <span>মুরগির বাজার</span>
+                      <span>({marketRate.chickenUnit})</span>
+                    </div>
+                    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70">
+                      <div className="flex items-center justify-between px-4 py-2.5">
+                        <span className="text-sm font-bold text-slate-800">
+                          ব্রয়লার মুরগি
+                        </span>
+                        <span className="text-base font-bold text-emerald-800 tabular-nums-bn">
+                          ৳ {marketRate.broilerPrice}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-4 py-2.5">
+                        <span className="text-sm font-bold text-slate-800">
+                          সোনালী মুরগি
+                        </span>
+                        <span className="text-base font-bold text-orange-700 tabular-nums-bn">
+                          ৳ {marketRate.sonaliPrice}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-4 py-2.5">
+                        <span className="text-sm font-bold text-slate-800">
+                          কক / ককরেল
+                        </span>
+                        <span className="text-base font-bold text-slate-900 tabular-nums-bn">
+                          ৳ {marketRate.cockPrice}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {marketRate.note && (
+                    <p className="rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950">
+                      <strong>নোট:</strong> {marketRate.note}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4 border-t border-slate-100 pt-3 text-center">
+                  <Link
+                    href="/category/market-rate"
+                    className="text-xs font-bold text-emerald-800 hover:text-orange-700"
+                  >
+                    সব বাজারদর সংবাদ দেখুন →
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="p-6 text-center text-sm text-slate-500">
+                বাজারদর শীঘ্রই হালনাগাদ করা হবে।
+              </div>
+            )}
+          </aside>
+        </section>
+
+        {/* Latest News Grid */}
+        {latestArticles.length > 0 && (
+          <section aria-labelledby="latest-news-heading" className="space-y-4">
+            <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2.5">
+              <h2
+                id="latest-news-heading"
+                className="flex items-center gap-2 text-xl font-bold text-slate-900 sm:text-2xl"
+              >
+                <span className="inline-block h-6 w-1.5 rounded-full bg-orange-600" aria-hidden="true" />
+                সর্বশেষ পোল্ট্রি সংবাদ
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {latestArticles.map((article) => (
+                <ArticleCard key={article.id} article={article} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Akhi Poultry Farm Services Promotional Banner */}
+        <section
+          id="contact"
+          aria-labelledby="akhi-promo-heading"
+          className="overflow-hidden rounded-3xl border border-emerald-800/20 bg-gradient-to-br from-[#065F46] via-[#064E3B] to-slate-950 text-white shadow-md"
+        >
+          <div className="grid grid-cols-1 items-center gap-6 p-6 sm:p-8 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-8">
+              <div className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">
+                <span>আখি পোল্ট্রি ফার্ম সেবা</span>
+              </div>
+              <h2
+                id="akhi-promo-heading"
+                className="editorial-heading text-2xl font-bold leading-snug sm:text-3xl"
+              >
+                {settings.promoTitle}
+              </h2>
+              <p className="font-body max-w-2xl text-base leading-relaxed text-emerald-100">
+                {settings.promoDescription}
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold text-emerald-100">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-orange-400" aria-hidden="true" />
+                  মানসম্মত ব্রয়লার ও সোনালী বাচ্চা
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-orange-400" aria-hidden="true" />
+                  খামার ব্যবস্থাপনা ও ভ্যাকসিন পরামর্শ
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-orange-400" aria-hidden="true" />
+                  পাইকারি ডিম ও মুরগি সরবরাহ
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:flex-col">
+              <a
+                href={`tel:${settings.contactPhone.replace(/[^\d+]/g, "")}`}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-orange-500"
+              >
+                <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                <span>কল করুন: {settings.contactPhone}</span>
+              </a>
+              <a
+                href={`https://wa.me/${settings.contactWhatsapp.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/20"
+              >
+                <MessageCircle className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                <span>হোয়াটসঅ্যাপে যোগাযোগ</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Category-wise Editorial Blocks */}
+        <section aria-label="বিভাগভিত্তিক সংবাদ" className="space-y-8">
+          {CATEGORIES.map((cat) => {
+            const catArticles = articles
+              .filter((a) => a.category === cat.key)
+              .slice(0, 3);
+            if (catArticles.length === 0) return null;
+
+            return (
+              <div key={cat.key} className="space-y-4">
+                <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2">
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
+                    <span
+                      className="inline-block h-5 w-1.5 rounded-full"
+                      style={{ backgroundColor: cat.accentHex }}
+                      aria-hidden="true"
+                    />
+                    <span>{cat.labelBn}</span>
+                  </h2>
+                  <Link
+                    href={`/category/${cat.slug}`}
+                    className="text-xs font-bold text-orange-700 hover:underline"
+                  >
+                    সব {cat.labelBn} →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {catArticles.map((art) => (
+                    <ArticleCard key={art.id} article={art} />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      </main>
+
+      <PortalFooter
+        brandName={settings.brandName}
+        contactPhone={settings.contactPhone}
+        contactWhatsapp={settings.contactWhatsapp}
+        contactLocation={settings.contactLocation}
+      />
+    </div>
+  );
+}

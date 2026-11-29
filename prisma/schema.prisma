@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ArticleCategory {
+  POULTRY_NEWS
+  MARKET_RATE
+  FARMER_STORY
+  DISEASE_ADVICE
+  GOVT_INITIATIVE
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("admin_users")
+}
+
+model Article {
+  id                 String          @id @default(cuid())
+  title              String
+  photocardLine1     String?         @map("photocard_line_1")
+  photocardLine2     String?         @map("photocard_line_2")
+  photocardSubtitle  String?         @map("photocard_subtitle")
+  slug               String          @unique
+  excerpt            String
+  content            String
+  category           ArticleCategory @default(POULTRY_NEWS)
+  sourceName         String          @map("source_name")
+  sourceUrl          String?         @map("source_url")
+  featuredImage      String          @map("featured_image")
+  imageCaption       String?         @map("image_caption")
+  published          Boolean         @default(false)
+  featured           Boolean         @default(false)
+  readingTimeMinutes Int             @default(2) @map("reading_time_minutes")
+  publishedAt        DateTime?       @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([published, publishedAt(sort: Desc)])
+  @@index([category, published, publishedAt(sort: Desc)])
+  @@index([featured, published])
+  @@map("articles")
+}
+
+model MarketRate {
+  id             String   @id @default(cuid())
+  rateDate       DateTime @default(now()) @map("rate_date") @db.Timestamptz(6)
+  dateLabelBn    String   @map("date_label_bn")
+  redEggPrice    String   @map("red_egg_price")
+  whiteEggPrice  String   @map("white_egg_price")
+  eggUnit        String   @default("টাকা / পিস") @map("egg_unit")
+  broilerPrice   String   @map("broiler_price")
+  sonaliPrice    String   @map("sonali_price")
+  cockPrice      String   @map("cock_price")
+  chickenUnit    String   @default("টাকা / কেজি") @map("chicken_unit")
+  marketLocation String   @default("ঢাকা ও সারাদেশের পাইকারি গড়") @map("market_location")
+  note           String?
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([isActive, rateDate(sort: Desc)])
+  @@map("market_rates")
+}
+
+model StudioSettings {
+  id               String   @id @default("default")
+  brandName        String   @default("আখি পোল্ট্রি ফার্ম") @map("brand_name")
+  brandTagline     String   @default("পোল্ট্রি সংবাদ ও দৈনিক বাজারদর") @map("brand_tagline")
+  badge1Text       String   @default("বিশ্বস্ত তথ্য") @map("badge1_text")
+  badge2Text       String   @default("সঠিক বিশ্লেষণ") @map("badge2_text")
+  badge3Text       String   @default("খামারির সাফল্য") @map("badge3_text")
+  defaultPillText  String   @default("বিস্তারিত কমেন্টে") @map("default_pill_text")
+  promoTitle       String   @default("আখি পোল্ট্রি ফার্ম — মানসম্মত বাচ্চা, ফিড ও খামারি সেবা") @map("promo_title")
+  promoDescription String   @default("একদিনের সুস্থ ব্রয়লার ও সোনালী বাচ্চা, বিশ্বস্ত ফিড পরামর্শ এবং দৈনিক পাইকারি ডিম ও মুরগি সরবরাহে আখি পোল্ট্রি ফার্ম আপনার নির্ভরযোগ্য সহযোগী।") @map("promo_description")
+  contactPhone     String   @default("+৮৮০ ১৭১১-০০০০০০") @map("contact_phone")
+  contactWhatsapp  String   @default("8801711000000") @map("contact_whatsapp")
+  contactLocation  String   @default("গাজীপুর, ঢাকা") @map("contact_location")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("studio_settings")
+}

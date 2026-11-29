@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --foreground: #0f172a;
+  --brand-emerald: #065f46;
+  --brand-orange: #ea580c;
+  --brand-amber: #f97316;
+  --accent-color: #ea580c;
+  --focus-color: #065f46;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+  --font-heading: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+  --font-body: var(--font-noto-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+.font-heading {
+  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+}
+
+.font-body {
+  font-family: var(--font-noto-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+}
+
+.tabular-nums-bn {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial typography balance & pretty wrapping */
+.editorial-heading {
+  text-wrap: balance;
+}
+
+.article-prose p,
+.article-prose blockquote,
+.article-prose li {
+  text-wrap: pretty;
+}
+
+.article-prose {
+  font-family: var(--font-noto-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+  font-size: clamp(1.0625rem, 1.02rem + 0.25vw, 1.125rem); /* 17px–18px */
+  line-height: 1.85;
+  color: #0f172a;
+}
+
+.article-prose > * + * {
+  margin-top: 1.25em;
+}
+
+.article-prose h2 {
+  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #065f46;
+  margin-top: 2em;
+  margin-bottom: 0.65em;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.article-prose h3 {
+  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 1.6em;
+}
+
+.article-prose ul {
+  list-style: disc;
+  padding-inline-start: 1.4rem;
+}
+
+.article-prose ol {
+  list-style: decimal;
+  padding-inline-start: 1.4rem;
+}
+
+.article-prose li + li {
+  margin-top: 0.45em;
+}
+
+.article-prose blockquote {
+  border-inline-start: 4px solid #ea580c;
+  background: #fff7ed;
+  padding: 1rem 1.25rem;
+  border-radius: 0 0.5rem 0.5rem 0;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+.article-prose a {
+  color: #ea580c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+/* Native <dialog> scroll containment per modern-web-guidance */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(2px);
+}
+
+/* Accessible post-interaction validation */
+:is(input, select, textarea):user-invalid {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+input[type="checkbox"][switch] {
+  accent-color: #ea580c;
+  cursor: pointer;
+}
+
+input[type="checkbox"][switch]:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #ea580c;
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Safe-area spacing for sticky mobile bottom share bar */
+.pb-safe-share {
+  padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px));
+}

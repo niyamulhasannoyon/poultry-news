@@ -1,0 +1,131 @@
+-- Akhi Poultry Farm (আখি পোল্ট্রি ফার্ম)
+-- PostgreSQL & Supabase-compatible SQL Schema
+-- Follows Postgres best practices: timestamptz, explicit indexes, RLS policies.
+
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'ArticleCategory') then
+    create type "ArticleCategory" as enum (
+      'POULTRY_NEWS',
+      'MARKET_RATE',
+      'FARMER_STORY',
+      'DISEASE_ADVICE',
+      'GOVT_INITIATIVE'
+    );
+  end if;
+end $$;
+
+create table if not exists public.admin_users (
+  id text primary key,
+  email text not null unique,
+  name text not null,
+  password_hash text not null,
+  role text not null default 'ADMIN',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.articles (
+  id text primary key,
+  title text not null,
+  photocard_line_1 text,
+  photocard_line_2 text,
+  photocard_subtitle text,
+  slug text not null unique,
+  excerpt text not null,
+  content text not null,
+  category "ArticleCategory" not null default 'POULTRY_NEWS',
+  source_name text not null,
+  source_url text,
+  featured_image text not null,
+  image_caption text,
+  published boolean not null default false,
+  featured boolean not null default false,
+  reading_time_minutes integer not null default 2 check (reading_time_minutes > 0),
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists articles_published_published_at_idx
+  on public.articles (published, published_at desc);
+
+create index if not exists articles_category_published_published_at_idx
+  on public.articles (category, published, published_at desc);
+
+create index if not exists articles_featured_published_idx
+  on public.articles (featured, published);
+
+create table if not exists public.market_rates (
+  id text primary key,
+  rate_date timestamptz not null default now(),
+  date_label_bn text not null,
+  red_egg_price text not null,
+  white_egg_price text not null,
+  egg_unit text not null default 'টাকা / পিস',
+  broiler_price text not null,
+  sonali_price text not null,
+  cock_price text not null,
+  chicken_unit text not null default 'টাকা / কেজি',
+  market_location text not null default 'ঢাকা ও সারাদেশের পাইকারি গড়',
+  note text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists market_rates_is_active_rate_date_idx
+  on public.market_rates (is_active, rate_date desc);
+
+create table if not exists public.studio_settings (
+  id text primary key default 'default',
+  brand_name text not null default 'আখি পোল্ট্রি ফার্ম',
+  brand_tagline text not null default 'পোল্ট্রি সংবাদ ও দৈনিক বাজারদর',
+  badge1_text text not null default 'বিশ্বস্ত তথ্য',
+  badge2_text text not null default 'সঠিক বিশ্লেষণ',
+  badge3_text text not null default 'খামারির সাফল্য',
+  default_pill_text text not null default 'বিস্তারিত কমেন্টে',
+  promo_title text not null default 'আখি পোল্ট্রি ফার্ম — মানসম্মত বাচ্চা, ফিড ও খামারি সেবা',
+  promo_description text not null default 'একদিনের সুস্থ ব্রয়লার ও সোনালী বাচ্চা, বিশ্বস্ত ফিড পরামর্শ এবং দৈনিক পাইকারি ডিম ও মুরগি সরবরাহে আখি পোল্ট্রি ফার্ম আপনার নির্ভরযোগ্য সহযোগী।',
+  contact_phone text not null default '+৮৮০ ১৭১১-০০০০০০',
+  contact_whatsapp text not null default '8801711000000',
+  contact_location text not null default 'গাজীপুর, ঢাকা',
+  updated_at timestamptz not null default now()
+);
+
+-- Supabase RLS setup (safe for Supabase Postgres deployments)
+alter table public.admin_users enable row level security;
+alter table public.articles enable row level security;
+alter table public.market_rates enable row level security;
+alter table public.studio_settings enable row level security;
+
+-- Public read policies for published articles, active market rates, and brand settings
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies where tablename = 'articles' and policyname = 'Public read published articles'
+  ) then
+    create policy "Public read published articles"
+      on public.articles for select
+      to anon, authenticated
+      using (published = true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies where tablename = 'market_rates' and policyname = 'Public read active market rates'
+  ) then
+    create policy "Public read active market rates"
+      on public.market_rates for select
+      to anon, authenticated
+      using (is_active = true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies where tablename = 'studio_settings' and policyname = 'Public read studio settings'
+  ) then
+    create policy "Public read studio settings"
+      on public.studio_settings for select
+      to anon, authenticated
+      using (true);
+  end if;
+end $$;
