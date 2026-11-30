@@ -7,9 +7,10 @@ export const COLOR_SCHEME_EVENT = "akhi:color-scheme-change";
 
 /**
  * Synchronous inline script placed immediately after <meta name="color-scheme">
- * to apply any stored override before first paint (prevents FOUC).
+ * to apply stored preference and .dark/.light root class before first paint (prevents FOUC
+ * on both modern browsers and older Android/Facebook WebViews without :has() or light-dark()).
  */
-export const COLOR_SCHEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("${COLOR_SCHEME_STORAGE_KEY}");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s}}catch(e){}})();`;
+export const COLOR_SCHEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("${COLOR_SCHEME_STORAGE_KEY}");var r=document.documentElement;var m=document.querySelector('meta[name="color-scheme"]');var d=false;if(s==="light"||s==="dark"){if(m)m.content=s;d=s==="dark";}else{d=Boolean(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);}if(d){r.classList.add("dark");r.classList.remove("light");}else{r.classList.remove("dark");r.classList.add("light");}}catch(e){}})();`;
 
 export function parseThemePreference(
   raw: string | null | undefined
@@ -60,6 +61,26 @@ export function syncMetaColorScheme(pref: ThemePreference): void {
   }
   if (meta && meta.content !== content) {
     meta.content = content;
+  }
+
+  let systemPrefersDark = false;
+  try {
+    systemPrefersDark =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+  } catch {
+    systemPrefersDark = false;
+  }
+
+  const effective = resolveEffectiveTheme(pref, systemPrefersDark);
+  const root = document.documentElement;
+  if (effective === "dark") {
+    root.classList.add("dark");
+    root.classList.remove("light");
+  } else {
+    root.classList.remove("dark");
+    root.classList.add("light");
   }
 }
 

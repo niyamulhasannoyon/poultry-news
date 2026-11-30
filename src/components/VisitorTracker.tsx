@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const VISITOR_STORAGE_KEY = "akhi_vid";
 const SESSION_STORAGE_KEY = "akhi_sid";
@@ -30,31 +30,48 @@ function getOrCreateStorageId(storage: Storage | undefined, key: string, prefix:
 
 export function VisitorTracker() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const lastTrackedRef = useRef<{ key: string; at: number } | null>(null);
 
+  // Extract meaningful query params (search & pagination) so query navigation is tracked
+  // while ignoring noisy marketing/tracking parameters in the dedup path key.
+  const qParam = searchParams?.get("q")?.trim() || "";
+  const pageParam = searchParams?.get("page")?.trim() || "";
+  const previewParam = searchParams?.get("preview") || "";
+  const utmSource = searchParams?.get("utm_source")?.slice(0, 100) || null;
+  const utmMedium = searchParams?.get("utm_medium")?.slice(0, 100) || null;
+  const utmCampaign = searchParams?.get("utm_campaign")?.slice(0, 120) || null;
+  const hasFbclid = Boolean(searchParams?.has("fbclid"));
+
+  const meaningfulParams = new URLSearchParams();
+  if (qParam) meaningfulParams.set("q", qParam.slice(0, 120));
+  if (pageParam && pageParam !== "1") meaningfulParams.set("page", pageParam.slice(0, 12));
+  const meaningfulQs = meaningfulParams.toString();
+  const trackedPath = pathname
+    ? (meaningfulQs ? `${pathname}?${meaningfulQs}` : pathname).slice(0, 400)
+    : "";
+
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/admin")) {
+    if (!pathname || pathname.startsWith("/admin") || previewParam === "true") {
       return;
     }
 
-    const search = typeof window !== "undefined" ? window.location.search : "";
-    const params = new URLSearchParams(search);
-    if (params.get("preview") === "true") {
-      return;
-    }
-
-    const trackKey = `${pathname}${search}`;
     const now = Date.now();
     if (
       lastTrackedRef.current &&
-      lastTrackedRef.current.key === trackKey &&
+      lastTrackedRef.current.key === trackedPath &&
       now - lastTrackedRef.current.at < 2500
     ) {
       return;
     }
-    lastTrackedRef.current = { key: trackKey, at: now };
+    lastTrackedRef.current = { key: trackedPath, at: now };
 
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    let timeoutId: number | undefined;
+    let idleId: number | undefined;
+
+    const sendTelemetry = () => {
+      if (cancelled) return;
       try {
         const visitorId = getOrCreateStorageId(
           window.localStorage,
@@ -68,13 +85,13 @@ export function VisitorTracker() {
         );
 
         const payload = {
-          path: pathname.slice(0, 400),
+          path: trackedPath,
           pageTitle: document.title ? document.title.slice(0, 220) : null,
           referrerUrl: document.referrer ? document.referrer.slice(0, 600) : null,
-          utmSource: params.get("utm_source")?.slice(0, 100) || null,
-          utmMedium: params.get("utm_medium")?.slice(0, 100) || null,
-          utmCampaign: params.get("utm_campaign")?.slice(0, 120) || null,
-          hasFbclid: params.has("fbclid"),
+          utmSource,
+          utmMedium,
+          utmCampaign,
+          hasFbclid,
           visitorId,
           sessionId,
           screenSize:
@@ -102,10 +119,33 @@ export function VisitorTracker() {
       } catch {
         // Ignore storage or telemetry failures
       }
-    }, 180);
+    };
 
-    return () => window.clearTimeout(timer);
-  }, [pathname]);
+    const schedule = () => {
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof w.requestIdleCallback === "function") {
+        idleId = w.requestIdleCallback(sendTelemetry, { timeout: 1500 });
+      } else {
+        timeoutId = window.setTimeout(sendTelemetry, 180);
+      }
+    };
+
+    schedule();
+
+    return () => {
+      cancelled = true;
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+      const w = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleId !== undefined && typeof w.cancelIdleCallback === "function") {
+        w.cancelIdleCallback(idleId);
+      }
+    };
+  }, [pathname, trackedPath, previewParam, utmSource, utmMedium, utmCampaign, hasFbclid]);
 
   return null;
 }

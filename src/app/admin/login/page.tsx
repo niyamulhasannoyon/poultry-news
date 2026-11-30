@@ -1,8 +1,11 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
-import { getGoogleAuthErrorMessage } from "@/lib/auth-shared";
+import { getVerifiedAdminSession } from "@/lib/auth";
+import {
+  getGoogleAuthErrorMessage,
+  getSafeAdminRedirectTarget,
+} from "@/lib/auth-shared";
 import { isGoogleAuthEnabled } from "@/lib/google-auth";
 import { AkhiLogo } from "@/components/AkhiLogo";
 import { AdminLoginForm } from "@/components/AdminLoginForm";
@@ -13,14 +16,14 @@ export const dynamic = "force-dynamic";
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string; error?: string }>;
+  searchParams: Promise<{ redirect?: string; error?: string; reason?: string }>;
 }) {
-  const session = await getAdminSession();
+  const { redirect: redirectTo, error: errorCode } = await searchParams;
+  const session = await getVerifiedAdminSession();
   if (session) {
-    redirect("/admin");
+    redirect(getSafeAdminRedirectTarget(redirectTo));
   }
 
-  const { redirect: redirectTo, error: errorCode } = await searchParams;
   const initialError = getGoogleAuthErrorMessage(errorCode);
   const googleAuthEnabled = isGoogleAuthEnabled();
 

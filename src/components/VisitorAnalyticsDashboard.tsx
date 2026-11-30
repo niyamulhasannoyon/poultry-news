@@ -18,6 +18,7 @@ import {
   Share2,
   Smartphone,
   Tablet,
+  Trash2,
   TrendingUp,
   Users,
   X,
@@ -339,9 +340,12 @@ export function VisitorAnalyticsDashboard({
   const [loading, setLoading] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [purging, setPurging] = useState<boolean>(false);
 
-  // Visitor journey modal state
+  // Visitor journey modal & purge confirmation modal state
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const purgeDialogRef = useRef<HTMLDialogElement>(null);
   const [selectedVisitorId, setSelectedVisitorId] = useState<string | null>(null);
   const [journey, setJourney] = useState<VisitorJourneyResult | null>(null);
   const [journeyLoading, setJourneyLoading] = useState<boolean>(false);
@@ -488,6 +492,48 @@ export function VisitorAnalyticsDashboard({
     setJourney(null);
   }
 
+  async function handleConfirmPurgeOldLogs() {
+    setPurging(true);
+    setFetchError(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/analytics?olderThanDays=90", {
+        method: "DELETE",
+      });
+      const json = (await res.json().catch(() => null)) as {
+        deletedCount?: number;
+        error?: string;
+      } | null;
+
+      if (!res.ok) {
+        throw new Error(json?.error || "পুরোনো লগ পরিষ্কার করা যায়নি।");
+      }
+
+      const deleted = json?.deletedCount ?? 0;
+      purgeDialogRef.current?.close();
+      setStatusMessage(
+        deleted > 0
+          ? `৯০ দিনের বেশি পুরোনো ${toBengaliNumber(deleted)}টি ভিজিটর লগ সফলভাবে পরিষ্কার করা হয়েছে।`
+          : "৯০ দিনের বেশি পুরোনো কোনো লগ পাওয়া যায়নি।"
+      );
+      await loadAnalytics({
+        range,
+        device,
+        source,
+        query: appliedQuery,
+        page: 1,
+      });
+      setPage(1);
+    } catch (err) {
+      purgeDialogRef.current?.close();
+      setFetchError(
+        err instanceof Error ? err.message : "পুরোনো লগ পরিষ্কার করা যায়নি।"
+      );
+    } finally {
+      setPurging(false);
+    }
+  }
+
   const csvExportHref = useMemo(() => {
     const params = new URLSearchParams({
       format: "csv",
@@ -601,8 +647,27 @@ export function VisitorAnalyticsDashboard({
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>CSV এক্সপোর্ট</span>
           </a>
+
+          <button
+            type="button"
+            onClick={() => purgeDialogRef.current?.showModal()}
+            disabled={purging}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 shadow-2xs hover:bg-red-100 disabled:opacity-60 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-900/60"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>পুরোনো লগ পরিষ্কার করুন (৯০+ দিন)</span>
+          </button>
         </div>
       </div>
+
+      {statusMessage && (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+        >
+          {statusMessage}
+        </div>
+      )}
 
       {fetchError && (
         <div
@@ -761,21 +826,40 @@ export function VisitorAnalyticsDashboard({
                         {toBengaliNumber(index + 1)}
                       </span>
                       <div className="min-w-0">
-                        <Link
-                          href={`/news/${art.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="line-clamp-2 text-sm font-bold text-slate-900 hover:text-orange-700 dark:text-slate-100 dark:hover:text-orange-400"
-                        >
-                          {art.title}
-                        </Link>
+                        {art.exists ? (
+                          <Link
+                            href={art.published ? `/news/${art.slug}` : `/news/${art.slug}?preview=true`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="line-clamp-2 text-sm font-bold text-slate-900 hover:text-orange-700 dark:text-slate-100 dark:hover:text-orange-400"
+                          >
+                            {art.title}
+                          </Link>
+                        ) : (
+                          <span className="line-clamp-2 text-sm font-bold text-slate-600 dark:text-slate-300">
+                            {art.title}
+                          </span>
+                        )}
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          {art.published ? (
+                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              প্রকাশিত
+                            </span>
+                          ) : art.exists ? (
+                            <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                              খসড়া
+                            </span>
+                          ) : (
+                            <span className="rounded-md bg-rose-50 px-2 py-0.5 font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                              অজানা পাথ
+                            </span>
+                          )}
                           {cat && (
                             <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                               {cat.labelBn}
                             </span>
                           )}
-                          <span>/{art.slug}</span>
+                          <span className="truncate">/{art.slug}</span>
                         </div>
                       </div>
                     </div>
@@ -1195,6 +1279,44 @@ export function VisitorAnalyticsDashboard({
               ভিজিটরের তথ্য পাওয়া যায়নি।
             </div>
           )}
+        </div>
+      </dialog>
+
+      {/* Retention Purge Confirmation <dialog> */}
+      <dialog
+        ref={purgeDialogRef}
+        {...({ closedby: "any" } as Record<string, string>)}
+        aria-labelledby="purge-logs-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          purgeDialogRef.current?.close();
+        }}
+        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      >
+        <h3 id="purge-logs-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
+          ৯০ দিনের পুরোনো লগ পরিষ্কার করবেন?
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          ৯০ দিনের বেশি পুরোনো সকল ভিজিটর রেকর্ড ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলা হবে। এতে আপনার PostgreSQL স্টোরেজ সাশ্রয় হবে, তবে সাম্প্রতিক ৯০ দিনের সব তথ্য অক্ষুণ্ণ থাকবে।
+        </p>
+        <div className="mt-6 flex items-center justify-end gap-2.5">
+          <form method="dialog">
+            <button
+              type="submit"
+              autoFocus
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              বাতিল করুন
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={() => void handleConfirmPurgeOldLogs()}
+            disabled={purging}
+            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60"
+          >
+            {purging ? "পরিষ্কার হচ্ছে..." : "হ্যাঁ, পরিষ্কার করুন"}
+          </button>
         </div>
       </dialog>
     </div>

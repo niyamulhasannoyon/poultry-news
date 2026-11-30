@@ -41,6 +41,7 @@ export interface TopArticleStat {
   views: number;
   uniqueVisitors: number;
   published: boolean;
+  exists: boolean;
 }
 
 export interface TopPageStat {
@@ -240,88 +241,93 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
     ? Prisma.sql`WHERE visited_at >= ${since}`
     : Prisma.empty;
 
+  const sinceCondSql = since
+    ? Prisma.sql`visited_at >= ${since}`
+    : Prisma.sql`TRUE`;
+
+  const outerCutoff = since
+    ? new Date(
+        Math.min(since.getTime(), todayStart.getTime(), activeCutoff.getTime())
+      )
+    : null;
+  const outerSinceSql = outerCutoff
+    ? Prisma.sql`WHERE visited_at >= ${outerCutoff}`
+    : Prisma.empty;
+
   const trendSince =
     since ?? new Date(todayStart.getTime() - 29 * DAY_MS);
 
   const [
-    totalViews,
-    todayViews,
-    uniqueAggRows,
-    todayUniqueRows,
-    activeNowRows,
-    deviceGroups,
-    browserGroups,
-    osGroups,
-    sourceGroups,
-    locationRows,
+    kpiRows,
+    breakdownRows,
     dailyRawRows,
     hourlyRawRows,
     topArticleRawRows,
     topPageRawRows,
     tableTotalCount,
   ] = await Promise.all([
-    prisma.pageVisit.count({ where: rangeWhere }),
-    prisma.pageVisit.count({ where: { visitedAt: { gte: todayStart } } }),
-    prisma.$queryRaw<Array<{ unique_visitors: number; total_sessions: number }>>(
-      Prisma.sql`
-        SELECT
-          COUNT(DISTINCT visitor_id)::int AS unique_visitors,
-          COUNT(DISTINCT session_id)::int AS total_sessions
-        FROM page_visits
-        ${sinceFilterSql}
-      `
-    ),
-    prisma.$queryRaw<Array<{ unique_visitors: number }>>(
-      Prisma.sql`
-        SELECT COUNT(DISTINCT visitor_id)::int AS unique_visitors
-        FROM page_visits
-        WHERE visited_at >= ${todayStart}
-      `
-    ),
-    prisma.$queryRaw<Array<{ active_now: number }>>(
-      Prisma.sql`
-        SELECT COUNT(DISTINCT visitor_id)::int AS active_now
-        FROM page_visits
-        WHERE visited_at >= ${activeCutoff}
-      `
-    ),
-    prisma.pageVisit.groupBy({
-      by: ["deviceType"],
-      where: rangeWhere,
-      _count: { _all: true },
-      orderBy: { _count: { deviceType: "desc" } },
-    }),
-    prisma.pageVisit.groupBy({
-      by: ["browser"],
-      where: rangeWhere,
-      _count: { _all: true },
-      orderBy: { _count: { browser: "desc" } },
-      take: 7,
-    }),
-    prisma.pageVisit.groupBy({
-      by: ["os"],
-      where: rangeWhere,
-      _count: { _all: true },
-      orderBy: { _count: { os: "desc" } },
-      take: 7,
-    }),
-    prisma.pageVisit.groupBy({
-      by: ["referrerSource"],
-      where: rangeWhere,
-      _count: { _all: true },
-      orderBy: { _count: { referrerSource: "desc" } },
-      take: 8,
-    }),
     prisma.$queryRaw<
-      Array<{ country: string | null; city: string | null; visits: number }>
+      Array<{
+        total_views: number;
+        today_views: number;
+        unique_visitors: number;
+        total_sessions: number;
+        today_unique: number;
+        active_now: number;
+        mobile_count: number;
+      }>
     >(
       Prisma.sql`
-        SELECT country, city, COUNT(*)::int AS visits
+        SELECT
+          COUNT(*) FILTER (WHERE ${sinceCondSql})::int AS total_views,
+          COUNT(*) FILTER (WHERE visited_at >= ${todayStart})::int AS today_views,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE ${sinceCondSql})::int AS unique_visitors,
+          COUNT(DISTINCT session_id) FILTER (WHERE ${sinceCondSql})::int AS total_sessions,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${todayStart})::int AS today_unique,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${activeCutoff})::int AS active_now,
+          COUNT(*) FILTER (WHERE ${sinceCondSql} AND device_type = 'mobile')::int AS mobile_count
+        FROM page_visits
+        ${outerSinceSql}
+      `
+    ),
+    prisma.$queryRaw<
+      Array<{
+        kind: "device" | "browser" | "os" | "source" | "location";
+        device_type: string | null;
+        browser: string | null;
+        os: string | null;
+        referrer_source: string | null;
+        country: string | null;
+        city: string | null;
+        cnt: number;
+      }>
+    >(
+      Prisma.sql`
+        SELECT
+          CASE
+            WHEN GROUPING(device_type) = 0 THEN 'device'
+            WHEN GROUPING(browser) = 0 THEN 'browser'
+            WHEN GROUPING(os) = 0 THEN 'os'
+            WHEN GROUPING(referrer_source) = 0 THEN 'source'
+            ELSE 'location'
+          END AS kind,
+          device_type,
+          browser,
+          os,
+          referrer_source,
+          country,
+          city,
+          COUNT(*)::int AS cnt
         FROM page_visits
         ${sinceFilterSql}
-        GROUP BY country, city
-        ORDER BY visits DESC
-        LIMIT 8
+        GROUP BY GROUPING SETS (
+          (device_type),
+          (browser),
+          (os),
+          (referrer_source),
+          (country, city)
+        )
+        ORDER BY cnt DESC
       `
     ),
     prisma.$queryRaw<
@@ -350,17 +356,33 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
       `
     ),
     prisma.$queryRaw<
-      Array<{ article_slug: string; views: number; unique_visitors: number }>
+      Array<{
+        article_slug: string;
+        views: number;
+        unique_visitors: number;
+        article_title: string | null;
+        article_category: string | null;
+        article_published: boolean;
+        article_exists: boolean;
+      }>
     >(
       Prisma.sql`
         SELECT
-          article_slug,
+          pv.article_slug,
           COUNT(*)::int AS views,
-          COUNT(DISTINCT visitor_id)::int AS unique_visitors
-        FROM page_visits
-        WHERE article_slug IS NOT NULL
-          ${since ? Prisma.sql`AND visited_at >= ${since}` : Prisma.empty}
-        GROUP BY article_slug
+          COUNT(DISTINCT pv.visitor_id)::int AS unique_visitors,
+          a.title AS article_title,
+          a.category::text AS article_category,
+          COALESCE(a.published, false) AS article_published,
+          (a.id IS NOT NULL) AS article_exists
+        FROM page_visits pv
+        LEFT JOIN articles a ON a.slug = pv.article_slug
+        WHERE pv.article_slug IS NOT NULL
+          AND pv.article_slug <> ''
+          AND pv.article_slug !~* '\.(php|env|txt|xml|json|js|css|map|ico|png|jpe?g|webp|gif|svg)$'
+          AND POSITION('..' IN pv.article_slug) = 0
+          ${since ? Prisma.sql`AND pv.visited_at >= ${since}` : Prisma.empty}
+        GROUP BY pv.article_slug, a.id, a.title, a.category, a.published
         ORDER BY views DESC
         LIMIT 8
       `
@@ -393,34 +415,35 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
     take: pageSize,
   });
 
-  // Collect all article slugs referenced in topArticles, topPages, and recentRows
-  const allSlugs = [
-    ...topArticleRawRows.map((r) => r.article_slug),
+  // Collect article slugs referenced in topPages and recentRows (topArticles already joined!)
+  const pageAndRecentSlugs = [
     ...topPageRawRows
       .filter((p) => p.path.startsWith("/news/"))
       .map((p) => p.path.slice("/news/".length).split("/")[0] || ""),
     ...recentRows.map((r) => r.articleSlug || ""),
   ];
 
-  const [articleTitleMap, topArticleMetaRows] = await Promise.all([
-    buildArticleTitleMap(allSlugs),
-    topArticleRawRows.length > 0
-      ? prisma.article.findMany({
-          where: { slug: { in: topArticleRawRows.map((r) => r.article_slug) } },
-          select: { slug: true, title: true, category: true, published: true },
-        })
-      : Promise.resolve([]),
-  ]);
+  const articleTitleMap = await buildArticleTitleMap(pageAndRecentSlugs);
+  for (const row of topArticleRawRows) {
+    if (row.article_title) {
+      articleTitleMap[row.article_slug] = row.article_title;
+    }
+  }
 
-  const articleMetaBySlug = new Map(topArticleMetaRows.map((a) => [a.slug, a]));
+  const kpi = kpiRows[0];
+  const totalViews = kpi?.total_views ?? 0;
+  const todayViews = kpi?.today_views ?? 0;
+  const uniqueVisitors = kpi?.unique_visitors ?? 0;
+  const totalSessions = kpi?.total_sessions ?? 0;
+  const todayUnique = kpi?.today_unique ?? 0;
+  const activeNow = kpi?.active_now ?? 0;
+  const mobileCount = kpi?.mobile_count ?? 0;
 
-  const uniqueVisitors = uniqueAggRows[0]?.unique_visitors ?? 0;
-  const totalSessions = uniqueAggRows[0]?.total_sessions ?? 0;
-  const todayUnique = todayUniqueRows[0]?.unique_visitors ?? 0;
-  const activeNow = activeNowRows[0]?.active_now ?? 0;
-
-  const mobileCount =
-    deviceGroups.find((g) => g.deviceType === "mobile")?._count._all ?? 0;
+  const deviceGroups = breakdownRows.filter((r) => r.kind === "device" && r.device_type !== null);
+  const browserGroups = breakdownRows.filter((r) => r.kind === "browser" && r.browser !== null).slice(0, 7);
+  const osGroups = breakdownRows.filter((r) => r.kind === "os" && r.os !== null).slice(0, 7);
+  const sourceGroups = breakdownRows.filter((r) => r.kind === "source" && r.referrer_source !== null).slice(0, 8);
+  const locationRows = breakdownRows.filter((r) => r.kind === "location").slice(0, 8);
 
   // Build continuous daily series
   const dailyMap = new Map(dailyRawRows.map((r) => [r.day_key, r]));
@@ -447,29 +470,32 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
     views: hourlyMap.get(hour) ?? 0,
   }));
 
-  const devices: BreakdownItem[] = deviceGroups.map((g) => ({
-    key: g.deviceType,
-    label: DEVICE_LABELS_BN[g.deviceType] ?? g.deviceType,
-    count: g._count._all,
-    pct: toPercent(g._count._all, totalViews),
-  }));
+  const devices: BreakdownItem[] = deviceGroups.map((g) => {
+    const key = g.device_type ?? "desktop";
+    return {
+      key,
+      label: DEVICE_LABELS_BN[key] ?? key,
+      count: g.cnt,
+      pct: toPercent(g.cnt, totalViews),
+    };
+  });
 
   const browsers: BreakdownItem[] = browserGroups.map((g) => ({
-    label: g.browser,
-    count: g._count._all,
-    pct: toPercent(g._count._all, totalViews),
+    label: g.browser ?? "Unknown",
+    count: g.cnt,
+    pct: toPercent(g.cnt, totalViews),
   }));
 
   const operatingSystems: BreakdownItem[] = osGroups.map((g) => ({
-    label: g.os,
-    count: g._count._all,
-    pct: toPercent(g._count._all, totalViews),
+    label: g.os ?? "Unknown",
+    count: g.cnt,
+    pct: toPercent(g.cnt, totalViews),
   }));
 
   const sources: BreakdownItem[] = sourceGroups.map((g) => ({
-    label: g.referrerSource,
-    count: g._count._all,
-    pct: toPercent(g._count._all, totalViews),
+    label: g.referrer_source ?? "Direct",
+    count: g.cnt,
+    pct: toPercent(g.cnt, totalViews),
   }));
 
   const locations: BreakdownItem[] = locationRows.map((r) => {
@@ -480,22 +506,20 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
         : "লোকাল / অজানা";
     return {
       label,
-      count: r.visits,
-      pct: toPercent(r.visits, totalViews),
+      count: r.cnt,
+      pct: toPercent(r.cnt, totalViews),
     };
   });
 
-  const topArticles: TopArticleStat[] = topArticleRawRows.map((r) => {
-    const meta = articleMetaBySlug.get(r.article_slug);
-    return {
-      slug: r.article_slug,
-      title: meta?.title ?? r.article_slug,
-      category: meta?.category ?? null,
-      views: r.views,
-      uniqueVisitors: r.unique_visitors,
-      published: meta?.published ?? false,
-    };
-  });
+  const topArticles: TopArticleStat[] = topArticleRawRows.map((r) => ({
+    slug: r.article_slug,
+    title: r.article_title ?? r.article_slug,
+    category: r.article_category ?? null,
+    views: r.views,
+    uniqueVisitors: r.unique_visitors,
+    published: Boolean(r.article_published),
+    exists: Boolean(r.article_exists),
+  }));
 
   const topPages: TopPageStat[] = topPageRawRows.map((r) => ({
     path: r.path,
@@ -652,12 +676,30 @@ export async function getVisitorJourney(visitorId: string): Promise<VisitorJourn
   };
 }
 
-function escapeCsvCell(value: string | null | undefined): string {
-  const str = String(value ?? "");
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+export function escapeCsvCell(value: string | null | undefined): string {
+  const raw = String(value ?? "");
+  const sanitized = /^\s*[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r\t]/.test(sanitized)) {
+    return `"${sanitized.replace(/"/g, '""')}"`;
   }
-  return str;
+  return sanitized;
+}
+
+export async function purgeOldPageVisits(olderThanDays = 90): Promise<{
+  deletedCount: number;
+  olderThanDays: number;
+  cutoffIso: string;
+}> {
+  const safeDays = Math.min(365, Math.max(7, Math.floor(olderThanDays)));
+  const cutoff = new Date(Date.now() - safeDays * DAY_MS);
+  const result = await prisma.pageVisit.deleteMany({
+    where: { visitedAt: { lt: cutoff } },
+  });
+  return {
+    deletedCount: result.count,
+    olderThanDays: safeDays,
+    cutoffIso: cutoff.toISOString(),
+  };
 }
 
 export async function exportVisitorLogsCsv(options: AnalyticsQueryOptions = {}): Promise<string> {

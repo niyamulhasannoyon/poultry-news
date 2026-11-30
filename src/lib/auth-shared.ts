@@ -25,6 +25,7 @@ export function getSafeAdminRedirectTarget(rawRedirect?: string | null): string 
   const trimmed = rawRedirect?.trim() || "";
   if (
     !trimmed ||
+    /[\r\n\t\0\u0000-\u001f\u007f]/.test(trimmed) ||
     trimmed.startsWith("//") ||
     trimmed.includes("\\") ||
     trimmed.includes("://")

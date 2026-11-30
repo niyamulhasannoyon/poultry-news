@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import { getSiteUrl } from "@/lib/site";
@@ -88,7 +89,9 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] selection:bg-orange-100 selection:text-orange-900 dark:bg-[#0B1120] dark:text-slate-100 dark:selection:bg-orange-900/50 dark:selection:text-orange-100"
       >
-        <VisitorTracker />
+        <Suspense fallback={null}>
+          <VisitorTracker />
+        </Suspense>
         {children}
       </body>
     </html>

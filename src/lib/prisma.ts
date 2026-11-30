@@ -32,8 +32,13 @@ export function normalizeDatabaseUrl(
     }
 
     const isServerless = options?.isServerless ?? Boolean(process.env.VERCEL);
-    if ((isPooler || isServerless) && !parsed.searchParams.has("connection_limit")) {
-      parsed.searchParams.set("connection_limit", "1");
+    if (isPooler || isServerless) {
+      if (!parsed.searchParams.has("connection_limit")) {
+        parsed.searchParams.set("connection_limit", "3");
+      }
+      if (!parsed.searchParams.has("pool_timeout")) {
+        parsed.searchParams.set("pool_timeout", "20");
+      }
     }
 
     return parsed.toString();

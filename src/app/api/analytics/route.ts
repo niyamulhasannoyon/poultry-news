@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
 import {
   exportVisitorLogsCsv,
   getVisitorAnalyticsDashboard,
   getVisitorJourney,
   parseAnalyticsRange,
+  purgeOldPageVisits,
 } from "@/lib/analytics-data";
+
+const purgeAnalyticsQuerySchema = z.object({
+  olderThanDays: z.coerce
+    .number()
+    .int("দিনসংখ্যা অবশ্যই পূর্ণসংখ্যা হতে হবে।")
+    .min(7, "কমপক্ষে ৭ দিনের পুরোনো লগ পরিষ্কার করা যাবে।")
+    .max(365, "সর্বোচ্চ ৩৬৫ দিন পর্যন্ত নির্বাচন করা যাবে।")
+    .default(90),
+});
 
 export async function GET(request: NextRequest) {
   const session = await getVerifiedAdminSessionFromRequest(request);
@@ -72,6 +84,46 @@ export async function GET(request: NextRequest) {
     console.error("Analytics GET error:", error);
     return NextResponse.json(
       { error: "ভিজিটর বিশ্লেষণ লোড করা যায়নি।" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const rawDays = request.nextUrl.searchParams.get("olderThanDays");
+    const parsed = purgeAnalyticsQuerySchema.safeParse({
+      olderThanDays: rawDays === null || rawDays === "" ? undefined : rawDays,
+    });
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "olderThanDays অবশ্যই ৭ থেকে ৩৬৫ এর মধ্যে হতে হবে।",
+        },
+        { status: 400 }
+      );
+    }
+
+    const result = await purgeOldPageVisits(parsed.data.olderThanDays);
+    return NextResponse.json({
+      ok: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error("Analytics DELETE error:", error);
+    return NextResponse.json(
+      { error: "পুরোনো ভিজিটর লগ পরিষ্কার করা যায়নি।" },
       { status: 500 }
     );
   }

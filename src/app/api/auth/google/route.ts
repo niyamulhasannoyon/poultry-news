@@ -7,6 +7,7 @@ import {
   getGoogleOAuthCookieOptions,
   getGoogleOAuthRedirectUri,
   getRequestOrigin,
+  isGoogleAuthEnabled,
   signGoogleOAuthTransaction,
 } from "@/lib/google-auth";
 
@@ -15,7 +16,7 @@ const GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 export async function GET(request: NextRequest) {
   const origin = getRequestOrigin(request);
   const clientConfig = getGoogleClientConfig();
-  if (!clientConfig) {
+  if (!clientConfig || !isGoogleAuthEnabled()) {
     const errorUrl = new URL("/admin/login", origin);
     errorUrl.searchParams.set("error", "google_not_configured");
     return NextResponse.redirect(errorUrl);

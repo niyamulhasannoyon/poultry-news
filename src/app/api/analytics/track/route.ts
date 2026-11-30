@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getAuthSecretKey } from "@/lib/auth";
 import {
   classifyReferrer,
   extractArticleSlugFromPath,
@@ -18,10 +19,8 @@ const MAX_EVENTS_PER_IP = 150;
 
 function computeIpHash(ip: string): string | null {
   if (!ip || ip === "unknown") return null;
-  const salt =
-    process.env.AUTH_SECRET?.trim() || "akhi-poultry-analytics-salt-2026";
   return crypto
-    .createHmac("sha256", salt)
+    .createHmac("sha256", getAuthSecretKey())
     .update(ip)
     .digest("hex")
     .slice(0, 16);

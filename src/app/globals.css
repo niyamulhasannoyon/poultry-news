@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
   &:where(:root:has(> head > meta[name="color-scheme"][content="dark"]) *) {
     @slot;
   }
@@ -8,10 +11,10 @@
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where(:root:not(:has(> head > meta[name="color-scheme"][content="light"])) *) {
+    &:where(:root:not(.light):not(:has(> head > meta[name="color-scheme"][content="light"])) *) {
       @slot;
     }
-    &:where(:root:not(:has(> head > meta[name="color-scheme"][content="light"]))) {
+    &:where(:root:not(.light):not(:has(> head > meta[name="color-scheme"][content="light"]))) {
       @slot;
     }
   }
@@ -86,27 +89,30 @@
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 
   @media (prefers-color-scheme: dark) {
-    --background: var(--bg-dark);
-    --surface: var(--surface-dark);
-    --surface-muted: var(--surface-muted-dark);
-    --foreground: var(--fg-dark);
-    --foreground-muted: var(--fg-muted-dark);
-    --border-color: var(--border-dark);
-    --prose-heading: var(--brand-emerald-dark);
-    --prose-link: var(--brand-orange-dark);
-    --prose-quote-bg: var(--quote-bg-dark);
-    --prose-quote-fg: var(--quote-fg-dark);
-    --invalid-border: var(--invalid-border-dark);
-    --invalid-bg: var(--invalid-bg-dark);
-    --dialog-backdrop: var(--backdrop-dark);
-    --accent-color: var(--brand-orange-dark);
-    --scrollbar-track: var(--scrollbar-track-dark);
-    --scrollbar-thumb: var(--scrollbar-thumb-dark);
-    --nav-active-bg: #1e293b;
-    --nav-active-fg: #fdba74;
-    --nav-active-border: rgba(234, 88, 12, 0.45);
+    &:not(.light) {
+      --background: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --surface-muted: var(--surface-muted-dark);
+      --foreground: var(--fg-dark);
+      --foreground-muted: var(--fg-muted-dark);
+      --border-color: var(--border-dark);
+      --prose-heading: var(--brand-emerald-dark);
+      --prose-link: var(--brand-orange-dark);
+      --prose-quote-bg: var(--quote-bg-dark);
+      --prose-quote-fg: var(--quote-fg-dark);
+      --invalid-border: var(--invalid-border-dark);
+      --invalid-bg: var(--invalid-bg-dark);
+      --dialog-backdrop: var(--backdrop-dark);
+      --accent-color: var(--brand-orange-dark);
+      --scrollbar-track: var(--scrollbar-track-dark);
+      --scrollbar-thumb: var(--scrollbar-thumb-dark);
+      --nav-active-bg: #1e293b;
+      --nav-active-fg: #fdba74;
+      --nav-active-border: rgba(234, 88, 12, 0.45);
+    }
   }
 
+  &.dark,
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
     --background: var(--bg-dark);
@@ -130,6 +136,7 @@
     --nav-active-border: rgba(234, 88, 12, 0.45);
   }
 
+  &.light,
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
     --background: var(--bg-light);

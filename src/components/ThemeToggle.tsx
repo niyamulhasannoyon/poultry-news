@@ -40,6 +40,11 @@ function subscribeThemeStore(onStoreChange: () => void): () => void {
     onStoreChange();
   };
 
+  const handleMediaChange = () => {
+    syncMetaColorScheme(readStoredThemePreference());
+    onStoreChange();
+  };
+
   let mediaQuery: MediaQueryList | null = null;
   try {
     mediaQuery = window.matchMedia(DARK_MEDIA_QUERY);
@@ -49,12 +54,12 @@ function subscribeThemeStore(onStoreChange: () => void): () => void {
 
   window.addEventListener("storage", handleStorage);
   window.addEventListener(COLOR_SCHEME_EVENT, handleCustomChange);
-  mediaQuery?.addEventListener("change", handleCustomChange);
+  mediaQuery?.addEventListener("change", handleMediaChange);
 
   return () => {
     window.removeEventListener("storage", handleStorage);
     window.removeEventListener(COLOR_SCHEME_EVENT, handleCustomChange);
-    mediaQuery?.removeEventListener("change", handleCustomChange);
+    mediaQuery?.removeEventListener("change", handleMediaChange);
   };
 }
 

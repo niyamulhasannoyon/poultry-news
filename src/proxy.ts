@@ -21,14 +21,24 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Allow login page and auth API routes without session
+  // Allow login page and auth API routes without session.
+  // Never redirect away from /admin/login based solely on stateless JWT validity,
+  // because revoked sessions (tokenVersion mismatch) must be verified against DB in /admin/login.
   if (pathname === "/admin/login" || pathname.startsWith("/api/auth/")) {
-    if (pathname === "/admin/login") {
-      const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-      const session = await verifyAdminToken(token);
-      if (session) {
-        return NextResponse.redirect(new URL("/admin", request.url));
-      }
+    if (
+      pathname === "/admin/login" &&
+      searchParams.get("reason") === "session_expired" &&
+      request.cookies.has(SESSION_COOKIE_NAME)
+    ) {
+      const response = NextResponse.next();
+      response.cookies.set(SESSION_COOKIE_NAME, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 0,
+      });
+      return response;
     }
     return NextResponse.next();
   }

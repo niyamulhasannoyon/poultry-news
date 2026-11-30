@@ -47,6 +47,7 @@ async function upstashPipeline(
     },
     body: JSON.stringify(commands),
     cache: "no-store",
+    signal: AbortSignal.timeout(2_500),
   });
 
   if (!response.ok) {

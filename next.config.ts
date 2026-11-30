@@ -8,7 +8,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://res.cloudinary.com https://*.supabase.co",
+  "connect-src 'self' data: blob: https://res.cloudinary.com https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://vitals.vercel-insights.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

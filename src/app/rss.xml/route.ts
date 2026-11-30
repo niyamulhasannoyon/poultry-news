@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { getSiteUrl, resolveSiteAssetUrl } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 function escapeXml(value: string): string {
   return value
@@ -12,6 +12,15 @@ function escapeXml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
+}
+
+function inferImageMimeType(url: string): string {
+  const clean = url.split(/[?#]/)[0]?.toLowerCase() ?? "";
+  if (clean.endsWith(".png")) return "image/png";
+  if (clean.endsWith(".webp")) return "image/webp";
+  if (clean.endsWith(".gif")) return "image/gif";
+  if (clean.endsWith(".avif")) return "image/avif";
+  return "image/jpeg";
 }
 
 export async function GET() {
@@ -59,6 +68,7 @@ export async function GET() {
       const pubDate = (article.publishedAt ?? article.createdAt).toUTCString();
       const catLabel = CATEGORY_BY_KEY[article.category]?.labelBn ?? "পোল্ট্রি সংবাদ";
       const imageUrl = resolveSiteAssetUrl(article.featuredImage);
+      const imageMime = inferImageMimeType(imageUrl);
 
       return [
         "    <item>",
@@ -67,16 +77,16 @@ export async function GET() {
         `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
         `      <pubDate>${escapeXml(pubDate)}</pubDate>`,
         `      <category>${escapeXml(catLabel)}</category>`,
-        `      <author>${escapeXml(article.sourceName)}</author>`,
+        `      <dc:creator>${escapeXml(article.sourceName)}</dc:creator>`,
         `      <description>${escapeXml(article.excerpt)}</description>`,
-        `      <enclosure url="${escapeXml(imageUrl)}" type="image/jpeg" />`,
+        `      <enclosure url="${escapeXml(imageUrl)}" length="0" type="${imageMime}" />`,
         "    </item>",
       ].join("\n");
     })
     .join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>আখি পোল্ট্রি ফার্ম — পোল্ট্রি সংবাদ ও দৈনিক বাজারদর</title>
     <link>${escapeXml(siteUrl)}</link>

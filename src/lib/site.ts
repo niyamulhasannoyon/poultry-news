@@ -1,8 +1,10 @@
 export const FACEBOOK_PAGE_URL = "https://www.facebook.com/akhipoultryfarm/";
 
+export const PRODUCTION_FALLBACK_SITE_URL = "https://akhipoultrynews.vercel.app";
+
 /**
  * Resolve the canonical public site URL safely across local dev and Vercel deployments.
- * Priority: NEXT_PUBLIC_SITE_URL -> VERCEL_PROJECT_PRODUCTION_URL -> VERCEL_URL -> localhost
+ * Priority: NEXT_PUBLIC_SITE_URL -> VERCEL_PROJECT_PRODUCTION_URL -> VERCEL_URL -> production fallback / localhost
  */
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -26,7 +28,9 @@ export function getSiteUrl(): string {
     return withProtocol.replace(/\/+$/, "");
   }
 
-  return "http://localhost:3000";
+  return process.env.NODE_ENV === "production"
+    ? PRODUCTION_FALLBACK_SITE_URL
+    : "http://localhost:3000";
 }
 
 /**

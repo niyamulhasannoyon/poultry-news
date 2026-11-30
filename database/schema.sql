@@ -46,9 +46,9 @@ create table if not exists public.articles (
   featured boolean not null default false,
   reading_time_minutes integer not null default 2 check (reading_time_minutes > 0),
   published_at timestamptz,
-  author_id text references public.admin_users(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  author_id text references public.admin_users(id) on delete set null on update cascade,
+  created_at timestamptz(6) not null default now(),
+  updated_at timestamptz(6) not null default now()
 );
 
 create index if not exists articles_published_published_at_idx
@@ -167,37 +167,51 @@ create index if not exists page_visits_device_type_visited_at_idx
 create index if not exists page_visits_referrer_source_visited_at_idx
   on public.page_visits (referrer_source, visited_at desc);
 
--- Supabase RLS setup (safe for Supabase Postgres deployments)
+-- Supabase RLS setup (safe for Supabase Postgres & standard PostgreSQL deployments)
 alter table public.admin_users enable row level security;
 alter table public.articles enable row level security;
 alter table public.market_rates enable row level security;
 alter table public.studio_settings enable row level security;
 alter table public.page_visits enable row level security;
 
+-- Ensure admin_users and page_visits have zero anon/authenticated policies (default deny)
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('admin_users', 'page_visits')
+  loop
+    execute format(
+      'drop policy if exists %I on %I.%I',
+      pol.policyname,
+      pol.schemaname,
+      pol.tablename
+    );
+  end loop;
+end $$;
+
 -- Public read policies for published articles, active market rates, and brand settings
 do $$
 begin
-  if not exists (
-    select 1 from pg_policies where tablename = 'articles' and policyname = 'Public read published articles'
-  ) then
+  if exists (select 1 from pg_roles where rolname = 'anon')
+     and exists (select 1 from pg_roles where rolname = 'authenticated') then
+    drop policy if exists "Public read published articles" on public.articles;
     create policy "Public read published articles"
       on public.articles for select
       to anon, authenticated
       using (published = true);
-  end if;
 
-  if not exists (
-    select 1 from pg_policies where tablename = 'market_rates' and policyname = 'Public read active market rates'
-  ) then
+    drop policy if exists "Public read active market rates" on public.market_rates;
     create policy "Public read active market rates"
       on public.market_rates for select
       to anon, authenticated
       using (is_active = true);
-  end if;
 
-  if not exists (
-    select 1 from pg_policies where tablename = 'studio_settings' and policyname = 'Public read studio settings'
-  ) then
+    drop policy if exists "Public read studio settings" on public.studio_settings;
     create policy "Public read studio settings"
       on public.studio_settings for select
       to anon, authenticated

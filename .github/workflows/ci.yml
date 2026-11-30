@@ -39,5 +39,5 @@ jobs:
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/akhi_poultry_news?schema=public"
           DIRECT_URL: "postgresql://postgres:postgres@localhost:5432/akhi_poultry_news?schema=public"
           AUTH_SECRET: "ci-build-only-secret-at-least-32-characters-long"
-          NEXT_PUBLIC_SITE_URL: "https://akhipoultry.com"
+          NEXT_PUBLIC_SITE_URL: "https://akhipoultrynews.vercel.app"
         run: npm run build

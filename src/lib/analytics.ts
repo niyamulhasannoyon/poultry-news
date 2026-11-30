@@ -107,8 +107,9 @@ export function maskIpAddress(ip: string | null | undefined): string | null {
 }
 
 export function extractArticleSlugFromPath(path: string): string | null {
-  if (!path.startsWith("/news/")) return null;
-  const raw = path.slice("/news/".length).split("/")[0]?.trim() || "";
+  const cleanPath = path.split(/[?#]/)[0] || "";
+  if (!cleanPath.startsWith("/news/")) return null;
+  const raw = cleanPath.slice("/news/".length).split("/")[0]?.trim() || "";
   if (!raw) return null;
   try {
     return decodeURIComponent(raw).slice(0, 160);
@@ -243,17 +244,31 @@ export function getHumanPathLabel(
   path: string,
   articleTitles?: Record<string, string>
 ): string {
-  if (path === "/") return "প্রচ্ছদ (হোমপেজ)";
-  if (path === "/search") return "সংবাদ অনুসন্ধান";
+  const [rawPath, rawQuery = ""] = path.split("?");
+  const cleanPath = rawPath.split("#")[0] || "/";
+  const params = rawQuery ? new URLSearchParams(rawQuery) : null;
+  const pageParam = params?.get("page");
+  const pageSuffix =
+    pageParam && pageParam !== "1" && /^\d+$/.test(pageParam)
+      ? ` (পৃষ্ঠা ${toBengaliNumber(Number(pageParam))})`
+      : "";
 
-  if (path.startsWith("/category/")) {
-    const slug = path.slice("/category/".length).split("/")[0] || "";
-    const cat = CATEGORY_BY_SLUG[slug];
-    if (cat) return cat.labelBn;
+  if (cleanPath === "/") return "প্রচ্ছদ (হোমপেজ)";
+  if (cleanPath === "/search") {
+    const q = params?.get("q")?.trim();
+    return q
+      ? `অনুসন্ধান: “${q.slice(0, 60)}”${pageSuffix}`
+      : `সংবাদ অনুসন্ধান${pageSuffix}`;
   }
 
-  if (path.startsWith("/news/")) {
-    const slug = extractArticleSlugFromPath(path);
+  if (cleanPath.startsWith("/category/")) {
+    const slug = cleanPath.slice("/category/".length).split("/")[0] || "";
+    const cat = CATEGORY_BY_SLUG[slug];
+    if (cat) return `${cat.labelBn}${pageSuffix}`;
+  }
+
+  if (cleanPath.startsWith("/news/")) {
+    const slug = extractArticleSlugFromPath(cleanPath);
     if (slug && articleTitles?.[slug]) {
       return articleTitles[slug];
     }

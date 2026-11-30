@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getGoogleAuthErrorMessage,
   getSafeAdminRedirectTarget,
@@ -18,6 +18,7 @@ describe("google auth helpers", () => {
   const originalAllowed = process.env.GOOGLE_ALLOWED_EMAILS;
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     if (originalAllowed === undefined) {
       delete process.env.GOOGLE_ALLOWED_EMAILS;
     } else {
@@ -83,6 +84,17 @@ describe("google auth helpers", () => {
     expect(codeChallenge).toBe(expected);
   });
 
+  it("fails closed in production when GOOGLE_ALLOWED_EMAILS is unset", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.GOOGLE_ALLOWED_EMAILS;
+    expect(getAllowedGoogleAdminEmails()).toEqual([]);
+    expect(isAllowedGoogleAdminEmail("niyamulhasanbd@gmail.com")).toBe(false);
+
+    process.env.GOOGLE_ALLOWED_EMAILS = "admin@akhipoultrynews.vercel.app";
+    expect(getAllowedGoogleAdminEmails()).toEqual(["admin@akhipoultrynews.vercel.app"]);
+    expect(isAllowedGoogleAdminEmail("admin@akhipoultrynews.vercel.app")).toBe(true);
+  });
+
   it("sanitizes redirect targets, error messages, and password hash detection", () => {
     expect(getSafeAdminRedirectTarget("/admin/settings")).toBe("/admin/settings");
     expect(getSafeAdminRedirectTarget("/news/test?preview=true")).toBe(
@@ -90,6 +102,9 @@ describe("google auth helpers", () => {
     );
     expect(getSafeAdminRedirectTarget("https://evil.example")).toBe("/admin");
     expect(getSafeAdminRedirectTarget("//evil.example")).toBe("/admin");
+    expect(getSafeAdminRedirectTarget("/admin\r\nSet-Cookie: a=b")).toBe("/admin");
+    expect(getSafeAdminRedirectTarget("/admin\tfoo")).toBe("/admin");
+    expect(getSafeAdminRedirectTarget("/admin\0foo")).toBe("/admin");
 
     expect(getGoogleAuthErrorMessage("google_unauthorized_email")).toContain(
       "অনুমোদিত নয়"

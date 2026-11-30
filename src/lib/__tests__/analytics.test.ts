@@ -8,6 +8,7 @@ import {
   parseUserAgent,
 } from "@/lib/analytics";
 import { trackVisitSchema } from "@/lib/validations";
+import { escapeCsvCell } from "@/lib/analytics-data";
 
 describe("visitor analytics helpers", () => {
   it("parses mobile, tablet, and desktop user agents accurately", () => {
@@ -127,9 +128,29 @@ describe("visitor analytics helpers", () => {
 
     expect(getHumanPathLabel("/")).toBe("প্রচ্ছদ (হোমপেজ)");
     expect(getHumanPathLabel("/category/market-rate")).toBe("বাজার দর");
+    expect(extractArticleSlugFromPath("/news/winter-broiler-feed?fbclid=123")).toBe(
+      "winter-broiler-feed"
+    );
+    expect(getHumanPathLabel("/category/market-rate?page=2")).toBe("বাজার দর (পৃষ্ঠা ২)");
+    expect(getHumanPathLabel("/search?q=broiler")).toBe("অনুসন্ধান: “broiler”");
     expect(
       getHumanPathLabel("/news/test-slug", { "test-slug": "পোল্ট্রি সংবাদ শিরোনাম" })
     ).toBe("পোল্ট্রি সংবাদ শিরোনাম");
+  });
+
+  it("neutralizes CSV formula injection payloads even with leading whitespace", () => {
+    expect(escapeCsvCell("=CMD('calc')")).toBe("'=CMD('calc')");
+    expect(escapeCsvCell("+1+1")).toBe("'+1+1");
+    expect(escapeCsvCell("-1+1")).toBe("'-1+1");
+    expect(escapeCsvCell("@SUM(A1:A2)")).toBe("'@SUM(A1:A2)");
+    expect(escapeCsvCell("  =HYPERLINK(\"http://evil\")")).toBe(
+      "\"'  =HYPERLINK(\"\"http://evil\"\")\""
+    );
+    expect(escapeCsvCell("\t=1+1")).toBe("\"'	=1+1\"");
+    expect(escapeCsvCell("\r+1")).toBe("\"'\\r+1\"".replace("\\r", "\r"));
+    expect(escapeCsvCell("Dhaka, Bangladesh")).toBe("\"Dhaka, Bangladesh\"");
+    expect(escapeCsvCell("Normal value")).toBe("Normal value");
+    expect(escapeCsvCell(null)).toBe("");
   });
 
   it("validates trackVisitSchema payloads and rejects unsafe paths", () => {

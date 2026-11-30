@@ -32,6 +32,7 @@ export function deriveDirectUrl(
     }
     parsed.searchParams.delete("pgbouncer");
     parsed.searchParams.delete("connection_limit");
+    parsed.searchParams.delete("pool_timeout");
     return parsed.toString();
   } catch {
     return databaseUrl;
@@ -40,7 +41,15 @@ export function deriveDirectUrl(
 
 async function main() {
   const force = process.argv.includes("--force");
-  if (process.env.VERCEL !== "1" && !force) {
+  const isProductionVercel =
+    process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production";
+
+  if (!isProductionVercel && !force) {
+    if (process.env.VERCEL === "1") {
+      console.log(
+        `[vercel-db-init] Skipping automatic migrations/seeding for VERCEL_ENV=${process.env.VERCEL_ENV ?? "preview"}.`
+      );
+    }
     return;
   }
 
@@ -57,7 +66,7 @@ async function main() {
     console.log("[vercel-db-init] Running prisma migrate deploy...");
     execFileSync("npx", ["prisma", "migrate", "deploy"], {
       stdio: "inherit",
-      timeout: 30_000,
+      timeout: 60_000,
       env: {
         ...process.env,
         DATABASE_URL: pooledUrl,
@@ -65,10 +74,11 @@ async function main() {
       },
     });
   } catch (err) {
-    console.warn(
-      "[vercel-db-init] prisma migrate deploy did not complete cleanly (continuing build):",
+    console.error(
+      "[vercel-db-init] prisma migrate deploy FAILED during production build:",
       err instanceof Error ? err.message : err
     );
+    throw err;
   }
 
   const prisma = new PrismaClient({
@@ -115,6 +125,7 @@ async function main() {
 
 if (require.main === module) {
   main().catch((err) => {
-    console.warn("[vercel-db-init] Unexpected error:", err);
+    console.error("[vercel-db-init] Fatal error:", err);
+    process.exit(1);
   });
 }

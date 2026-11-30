@@ -95,6 +95,7 @@ export async function GET(request: NextRequest) {
         code_verifier: tx.codeVerifier,
       }).toString(),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!tokenRes.ok) {

@@ -43,23 +43,36 @@ export function getGoogleClientConfig(): GoogleClientConfig | null {
   return { clientId, clientSecret };
 }
 
+let warnedMissingAllowedEmails = false;
+
 export function isGoogleAuthEnabled(): boolean {
-  return getGoogleClientConfig() !== null;
+  return getGoogleClientConfig() !== null && getAllowedGoogleAdminEmails().length > 0;
 }
 
 export function getAllowedGoogleAdminEmails(): string[] {
   const configured = process.env.GOOGLE_ALLOWED_EMAILS?.trim();
-  if (!configured) {
-    return [...DEFAULT_ALLOWED_GOOGLE_ADMIN_EMAILS];
-  }
   const parsed = configured
-    .split(",")
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
+    ? configured
+        .split(",")
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean)
+    : [];
 
-  return parsed.length > 0
-    ? Array.from(new Set(parsed))
-    : [...DEFAULT_ALLOWED_GOOGLE_ADMIN_EMAILS];
+  if (parsed.length > 0) {
+    return Array.from(new Set(parsed));
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    if (!warnedMissingAllowedEmails && getGoogleClientConfig() !== null) {
+      warnedMissingAllowedEmails = true;
+      console.error(
+        "[google-auth] GOOGLE_ALLOWED_EMAILS must be explicitly set in production when Google OAuth is enabled."
+      );
+    }
+    return [];
+  }
+
+  return [...DEFAULT_ALLOWED_GOOGLE_ADMIN_EMAILS];
 }
 
 export function isAllowedGoogleAdminEmail(email: string | null | undefined): boolean {
