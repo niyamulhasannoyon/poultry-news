@@ -21,7 +21,7 @@ describe("normalizeExternalImageUrl", () => {
     );
   });
 
-  it("converts Wikimedia File, Google Drive, and Dropbox share links", () => {
+  it("converts Wikimedia File, Google Drive, Google Images, and Dropbox share links", () => {
     expect(
       normalizeExternalImageUrl(
         "https://commons.wikimedia.org/wiki/File:Chicken_farm.jpg"
@@ -32,7 +32,19 @@ describe("normalizeExternalImageUrl", () => {
       normalizeExternalImageUrl(
         "https://drive.google.com/file/d/1AbCDefGhIjkLmNoPq/view?usp=sharing"
       )
-    ).toBe("https://drive.google.com/uc?export=view&id=1AbCDefGhIjkLmNoPq");
+    ).toBe("https://lh3.googleusercontent.com/d/1AbCDefGhIjkLmNoPq=w1600");
+
+    expect(
+      normalizeExternalImageUrl(
+        "https://drive.google.com/uc?export=view&id=1AbCDefGhIjkLmNoPq"
+      )
+    ).toBe("https://lh3.googleusercontent.com/d/1AbCDefGhIjkLmNoPq=w1600");
+
+    expect(
+      normalizeExternalImageUrl(
+        '"https://www.google.com/imgres?imgurl=https%3A%2F%2Fexample.com%2Fhen.jpg&imgrefurl=https%3A%2F%2Fexample.com"'
+      )
+    ).toBe("https://example.com/hen.jpg");
 
     expect(
       normalizeExternalImageUrl("https://www.dropbox.com/s/xyz/pic.jpg?dl=0")

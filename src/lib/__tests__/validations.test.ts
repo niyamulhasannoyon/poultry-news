@@ -12,6 +12,9 @@ describe("validation schemas & URL guards", () => {
   it("accepts valid relative or https featuredImage URLs and rejects unsafe schemes", () => {
     expect(isSafeFeaturedImageUrl("/images/seed/broiler-farm-bd.jpg")).toBe(true);
     expect(isSafeFeaturedImageUrl("https://res.cloudinary.com/demo/image/upload/v1/a.jpg")).toBe(true);
+    expect(
+      isSafeFeaturedImageUrl(`https://cdn.example.com/photo.jpg?token=${"a".repeat(1200)}`)
+    ).toBe(true);
     expect(isSafeFeaturedImageUrl("//evil.com/x.jpg")).toBe(false);
     expect(isSafeFeaturedImageUrl("http://insecure.example/x.jpg")).toBe(false);
     expect(isSafeFeaturedImageUrl("javascript:alert(1)")).toBe(false);

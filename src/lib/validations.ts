@@ -12,7 +12,7 @@ const CATEGORY_VALUES = [
 
 export function isSafeFeaturedImageUrl(value: string): boolean {
   const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 1000) return false;
+  if (!trimmed || trimmed.length > 2048) return false;
   if (trimmed.startsWith("/")) {
     return !trimmed.startsWith("//") && !trimmed.includes("\\");
   }
@@ -52,7 +52,7 @@ const featuredImageSchema = z
   .string()
   .trim()
   .min(1, "ফিচার্ড ছবির লিংক বা পাথ অবশ্যই দিতে হবে।")
-  .max(1000, "ছবির লিংক অত্যন্ত দীর্ঘ।")
+  .max(2048, "ছবির লিংক অত্যন্ত দীর্ঘ।")
   .refine(isSafeFeaturedImageUrl, {
     message: "ফিচার্ড ছবিটি অবশ্যই / পাথ অথবা https:// দিয়ে শুরু হতে হবে।",
   });

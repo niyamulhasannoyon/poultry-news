@@ -218,3 +218,42 @@ begin
       using (true);
   end if;
 end $$;
+
+-- Supabase Storage bucket for news & photocard images
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.tables
+    where table_schema = 'storage'
+      and table_name = 'buckets'
+  ) then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values (
+      'news-images',
+      'news-images',
+      true,
+      5242880,
+      array['image/jpeg', 'image/png', 'image/webp']
+    )
+    on conflict (id) do update
+    set
+      public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+  end if;
+
+  if exists (
+    select 1
+    from information_schema.tables
+    where table_schema = 'storage'
+      and table_name = 'objects'
+  ) and exists (select 1 from pg_roles where rolname = 'anon')
+    and exists (select 1 from pg_roles where rolname = 'authenticated') then
+    drop policy if exists "Public read news-images" on storage.objects;
+    create policy "Public read news-images"
+      on storage.objects for select
+      to anon, authenticated
+      using (bucket_id = 'news-images');
+  end if;
+end $$;

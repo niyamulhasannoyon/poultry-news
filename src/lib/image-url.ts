@@ -4,7 +4,13 @@
  * or protocol-less domain URLs).
  */
 export function normalizeExternalImageUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
+  let trimmed = rawUrl.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
   if (!trimmed) return "";
 
   if (
@@ -41,6 +47,22 @@ export function normalizeExternalImageUrl(rawUrl: string): string {
 
   const host = parsed.hostname.toLowerCase();
 
+  // Google Images / Google redirect links -> extract inner target URL
+  if (host === "google.com" || host === "www.google.com" || host.startsWith("www.google.")) {
+    if (parsed.pathname === "/imgres") {
+      const imgUrl = parsed.searchParams.get("imgurl");
+      if (imgUrl) {
+        return normalizeExternalImageUrl(imgUrl);
+      }
+    }
+    if (parsed.pathname === "/url") {
+      const targetUrl = parsed.searchParams.get("url") || parsed.searchParams.get("q");
+      if (targetUrl && /^https?:\/\//i.test(targetUrl)) {
+        return normalizeExternalImageUrl(targetUrl);
+      }
+    }
+  }
+
   // Pexels photo page: https://www.pexels.com/photo/chicks-inside-the-cage-12995533/
   // or localized: https://www.pexels.com/bn-bd/photo/12995533/
   if (host === "pexels.com" || host === "www.pexels.com") {
@@ -59,13 +81,14 @@ export function normalizeExternalImageUrl(rawUrl: string): string {
     }
   }
 
-  // Google Drive share link: https://drive.google.com/file/d/<ID>/view
-  if (host === "drive.google.com") {
+  // Google Drive share/view/open/uc/thumbnail links -> direct FIFE CDN URL
+  // (drive.google.com/uc?export=view breaks in <img> due to cross-origin/cookie/XFO restrictions)
+  if (host === "drive.google.com" || host === "drive.usercontent.google.com") {
     const fileMatch = parsed.pathname.match(/^\/file\/d\/([a-zA-Z0-9_-]+)/);
     const idParam = parsed.searchParams.get("id");
     const fileId = fileMatch?.[1] || (idParam && /^[a-zA-Z0-9_-]+$/.test(idParam) ? idParam : null);
     if (fileId) {
-      return `https://drive.google.com/uc?export=view&id=${encodeURIComponent(fileId)}`;
+      return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1600`;
     }
   }
 
@@ -144,6 +167,21 @@ export function extractMetaImageUrlFromHtml(
       }
     } catch {
       // ignore invalid href
+    }
+  }
+
+  for (const tag of metaTags) {
+    const itemProp = (extractAttr(tag, "itemprop") || "").toLowerCase();
+    if (itemProp !== "image") continue;
+    const content = extractAttr(tag, "content");
+    if (!content) continue;
+    try {
+      const resolved = new URL(content, baseUrl);
+      if (resolved.protocol === "https:" || resolved.protocol === "http:") {
+        return resolved.toString();
+      }
+    } catch {
+      // ignore invalid itemprop URL
     }
   }
 

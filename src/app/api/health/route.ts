@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getStorageStatus } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +28,18 @@ export async function GET() {
       prisma.studioSettings.count(),
     ]);
 
+    const storageStatus = getStorageStatus();
+
     return NextResponse.json(
       {
         status: "ok",
         db: "connected",
         schema: "ready",
+        storage: {
+          configured: storageStatus.configured,
+          mode: storageStatus.mode,
+          provider: storageStatus.provider,
+        },
         counts: {
           articles,
           marketRates,

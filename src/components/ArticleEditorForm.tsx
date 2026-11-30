@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ArticleCategory } from "@prisma/client";
@@ -12,6 +12,10 @@ import {
   ExternalLink,
   AlertCircle,
   Eye,
+  Loader2,
+  ImageIcon,
+  X,
+  Link2,
 } from "lucide-react";
 import { CATEGORIES, SOURCE_PRESETS } from "@/lib/categories";
 import {
@@ -102,11 +106,124 @@ export function ArticleEditorForm({
   );
 
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [storageInfo, setStorageInfo] = useState<{
+    configured: boolean;
+    mode: "cloud" | "local-fallback" | "unconfigured";
+    missingHints?: string[];
+  } | null>(null);
   const [imagePreviewError, setImagePreviewError] = useState(false);
+  const [imageLinkError, setImageLinkError] = useState<string | null>(null);
+  const [resolvingImageLink, setResolvingImageLink] = useState(false);
+  const [fallbackProxyPreviewUrl, setFallbackProxyPreviewUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fbHelperArticle, setFbHelperArticle] =
     useState<FacebookHelperArticle | null>(null);
+
+  const resolvedUrlsRef = useRef<Set<string>>(new Set());
+  const importedUrlsRef = useRef<Set<string>>(new Set());
+  const loadedPreviewUrlRef = useRef<string | null>(null);
+  const resolveAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/upload", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.mode === "string") {
+          setStorageInfo(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      controller.abort();
+      resolveAbortRef.current?.abort();
+    };
+  }, []);
+
+  const resolveImageFromLink = useCallback(
+    async (
+      rawInput: string,
+      options: { importToStorage?: boolean } = {}
+    ): Promise<{ url: string; imported: boolean; storageConfigured: boolean }> => {
+      resolveAbortRef.current?.abort();
+      const controller = new AbortController();
+      resolveAbortRef.current = controller;
+
+      setResolvingImageLink(true);
+      setImageLinkError(null);
+
+      try {
+        const res = await fetch("/api/image-resolve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            url: rawInput,
+            importToStorage: Boolean(options.importToStorage),
+          }),
+        });
+        const data = (await res.json().catch(() => null)) as {
+          url?: string;
+          imported?: boolean;
+          storageConfigured?: boolean;
+          error?: string;
+        } | null;
+
+        if (!res.ok || !data?.url) {
+          throw new Error(
+            data?.error ||
+              "ছবির লিংকটি থেকে ছবি পাওয়া যায়নি। সরাসরি ছবির লিংক দিন অথবা ছবি আপলোড করুন।"
+          );
+        }
+
+        return {
+          url: data.url,
+          imported: Boolean(data.imported),
+          storageConfigured: Boolean(data.storageConfigured),
+        };
+      } finally {
+        if (resolveAbortRef.current === controller) {
+          resolveAbortRef.current = null;
+          setResolvingImageLink(false);
+        }
+      }
+    },
+    []
+  );
+
+  // Automatically convert http:// or pasted data:image/... URLs into hosted HTTPS/local URLs
+  useEffect(() => {
+    const normalized = normalizeExternalImageUrl(featuredImage);
+    if (!normalized) return;
+    if (!normalized.startsWith("http://") && !normalized.startsWith("data:image/")) {
+      return;
+    }
+    if (importedUrlsRef.current.has(normalized)) return;
+
+    const timer = setTimeout(() => {
+      importedUrlsRef.current.add(normalized);
+      resolveImageFromLink(normalized, { importToStorage: true })
+        .then((result) => {
+          setImagePreviewError(false);
+          setImageLinkError(null);
+          setFallbackProxyPreviewUrl(null);
+          setFeaturedImage(result.url);
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          setImagePreviewError(true);
+          setImageLinkError(
+            err instanceof Error
+              ? err.message
+              : "ছবির লিংকটি থেকে ছবি লোড করা যায়নি।"
+          );
+        });
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [featuredImage, resolveImageFromLink]);
 
   function handleTitleChange(nextTitle: string) {
     setTitle(nextTitle);
@@ -124,7 +241,11 @@ export function ArticleEditorForm({
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    resolveAbortRef.current?.abort();
     setUploading(true);
+    setUploadError(null);
+    setImageLinkError(null);
+    setFallbackProxyPreviewUrl(null);
     setErrorMsg(null);
     try {
       const fd = new FormData();
@@ -135,12 +256,114 @@ export function ArticleEditorForm({
       setFeaturedImage(data.url);
       setImagePreviewError(false);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : "ছবি আপলোড করতে ব্যর্থ হয়েছে।"
-      );
+      const message =
+        err instanceof Error ? err.message : "ছবি আপলোড করতে ব্যর্থ হয়েছে।";
+      setUploadError(message);
+      setErrorMsg(message);
     } finally {
       setUploading(false);
       e.target.value = "";
+    }
+  }
+
+  async function handlePreviewImageError() {
+    const normalized = normalizeExternalImageUrl(featuredImage);
+    if (!normalized || normalized.startsWith("/") || fallbackProxyPreviewUrl) {
+      setImagePreviewError(true);
+      return;
+    }
+
+    if (!normalized.startsWith("https://")) {
+      return;
+    }
+
+    // First failure: resolve webpage og:image / redirects on server
+    if (!resolvedUrlsRef.current.has(normalized)) {
+      resolvedUrlsRef.current.add(normalized);
+      try {
+        const result = await resolveImageFromLink(normalized, {
+          importToStorage: false,
+        });
+        if (result.url && result.url !== normalized) {
+          setImagePreviewError(false);
+          setImageLinkError(null);
+          setFeaturedImage(result.url);
+          return;
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setImagePreviewError(true);
+        setImageLinkError(
+          err instanceof Error
+            ? err.message
+            : "ছবির লিংকটি থেকে প্রিভিউ লোড করা যায়নি।"
+        );
+        return;
+      }
+    }
+
+    // Second failure (or direct URL blocked by hotlink/CORP/Drive): mirror to storage
+    if (!importedUrlsRef.current.has(normalized)) {
+      importedUrlsRef.current.add(normalized);
+      if (storageInfo?.mode !== "unconfigured") {
+        try {
+          const imported = await resolveImageFromLink(normalized, {
+            importToStorage: true,
+          });
+          if (imported.imported && imported.url) {
+            setImagePreviewError(false);
+            setImageLinkError(null);
+            setFallbackProxyPreviewUrl(null);
+            setFeaturedImage(imported.url);
+            return;
+          }
+        } catch (err) {
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          setImagePreviewError(true);
+          setImageLinkError(
+            err instanceof Error
+              ? err.message
+              : "ছবির লিংকটি থেকে ছবি আনা যায়নি।"
+          );
+          return;
+        }
+      }
+
+      // Unconfigured storage fallback: preview via admin proxy with warning
+      setFallbackProxyPreviewUrl(
+        `/api/image-proxy?url=${encodeURIComponent(normalized)}`
+      );
+      setImagePreviewError(true);
+      setImageLinkError(
+        "এই ছবির সার্ভার সরাসরি লোড ব্লক করছে (Hotlink/CORS)। পাবলিক পেজে দেখাতে ছবিটি ডাউনলোড করে আপলোড করুন অথবা ক্লাউড স্টোরেজ সেট করুন।"
+      );
+      return;
+    }
+
+    setImagePreviewError(true);
+  }
+
+  async function handleManualResolveLink() {
+    const normalized = normalizeExternalImageUrl(featuredImage);
+    if (!normalized || normalized.startsWith("/")) return;
+    resolvedUrlsRef.current.delete(normalized);
+    importedUrlsRef.current.delete(normalized);
+    setFallbackProxyPreviewUrl(null);
+    setImagePreviewError(false);
+    setImageLinkError(null);
+
+    try {
+      const result = await resolveImageFromLink(normalized, {
+        importToStorage:
+          normalized.startsWith("http://") || normalized.startsWith("data:image/"),
+      });
+      setFeaturedImage(result.url);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setImagePreviewError(true);
+      setImageLinkError(
+        err instanceof Error ? err.message : "ছবির লিংকটি যাচাই করা যায়নি।"
+      );
     }
   }
 
@@ -150,6 +373,50 @@ export function ArticleEditorForm({
     setErrorMsg(null);
 
     try {
+      let finalFeaturedImage =
+        normalizeExternalImageUrl(featuredImage) || featuredImage.trim();
+
+      if (!finalFeaturedImage) {
+        throw new Error("ফিচার্ড ছবির লিংক বা আপলোড অবশ্যই দিতে হবে।");
+      }
+
+      const isUnverifiedExternalHttps =
+        /^https:\/\//i.test(finalFeaturedImage) &&
+        loadedPreviewUrlRef.current !== finalFeaturedImage;
+
+      const needsServerResolve =
+        finalFeaturedImage.startsWith("http://") ||
+        finalFeaturedImage.startsWith("data:image/") ||
+        imagePreviewError ||
+        Boolean(imageLinkError) ||
+        isUnverifiedExternalHttps;
+
+      if (needsServerResolve && !finalFeaturedImage.startsWith("/")) {
+        const shouldImport =
+          finalFeaturedImage.startsWith("http://") ||
+          finalFeaturedImage.startsWith("data:image/") ||
+          imagePreviewError ||
+          Boolean(imageLinkError);
+
+        const resolved = await resolveImageFromLink(finalFeaturedImage, {
+          importToStorage: shouldImport,
+        });
+        finalFeaturedImage = resolved.url;
+        setFeaturedImage(resolved.url);
+        setImagePreviewError(false);
+        setImageLinkError(null);
+        setFallbackProxyPreviewUrl(null);
+      }
+
+      const isValidLocalPath =
+        finalFeaturedImage.startsWith("/") && !finalFeaturedImage.startsWith("//");
+      const isValidHttps = /^https:\/\//i.test(finalFeaturedImage);
+      if (!isValidLocalPath && !isValidHttps) {
+        throw new Error(
+          "ফিচার্ড ছবিটি অবশ্যই / পাথ অথবা https:// দিয়ে শুরু হতে হবে।"
+        );
+      }
+
       const endpoint =
         mode === "create"
           ? "/api/articles"
@@ -165,7 +432,7 @@ export function ArticleEditorForm({
           category,
           sourceName,
           sourceUrl,
-          featuredImage: normalizeExternalImageUrl(featuredImage) || featuredImage,
+          featuredImage: finalFeaturedImage,
           imageCaption,
           excerpt,
           content,
@@ -531,23 +798,63 @@ export function ArticleEditorForm({
                 </p>
               </div>
 
-              <div className="aspect-[16/10] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={normalizeExternalImageUrl(featuredImage) || "/images/seed/broiler-farm-bd.jpg"}
-                  alt="ফটোকার্ড / ফিচার্ড ছবি প্রিভিউ"
-                  onLoad={() => setImagePreviewError(false)}
-                  onError={() => setImagePreviewError(true)}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+              {(() => {
+                const normalizedPreview = normalizeExternalImageUrl(featuredImage);
+                const previewSrc =
+                  fallbackProxyPreviewUrl ||
+                  (normalizedPreview && !normalizedPreview.startsWith("http://")
+                    ? normalizedPreview
+                    : "");
 
-              {imagePreviewError && (
+                return (
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                    {previewSrc ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={previewSrc}
+                          alt="ফটোকার্ড / ফিচার্ড ছবি প্রিভিউ"
+                          onLoad={() => {
+                            if (!fallbackProxyPreviewUrl) {
+                              loadedPreviewUrlRef.current = previewSrc;
+                              setImagePreviewError(false);
+                              setImageLinkError(null);
+                            }
+                          }}
+                          onError={() => {
+                            void handlePreviewImageError();
+                          }}
+                          className="h-full w-full object-cover"
+                        />
+                      </>
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-4 text-center text-slate-400 dark:text-slate-500">
+                        <ImageIcon className="h-7 w-7" aria-hidden="true" />
+                        <span className="text-xs font-semibold">
+                          ছবি আপলোড করুন অথবা নিচে ছবির লিংক পেস্ট করুন
+                        </span>
+                      </div>
+                    )}
+
+                    {resolvingImageLink && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-slate-950/55 backdrop-blur-[1px]">
+                        <div className="inline-flex items-center gap-2 rounded-full bg-slate-900/90 px-3.5 py-1.5 text-xs font-bold text-white shadow">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          <span>লিংক থেকে ছবি আনা হচ্ছে...</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {(imagePreviewError || imageLinkError) && !resolvingImageLink && (
                 <p
                   role="alert"
                   className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300"
                 >
-                  ছবির লিংকটি থেকে প্রিভিউ লোড করা যায়নি। সরাসরি ছবির লিংক দিন অথবা ছবি আপলোড করুন।
+                  {imageLinkError ||
+                    "ছবির লিংকটি থেকে প্রিভিউ লোড করা যায়নি। সরাসরি ছবির লিংক দিন অথবা ছবি আপলোড করুন।"}
                 </p>
               )}
 
@@ -567,31 +874,96 @@ export function ArticleEditorForm({
                 </span>
               </div>
 
-              <div>
-                <label
-                  htmlFor="article-image-url"
-                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+              {uploadError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300"
                 >
-                  অথবা ছবির লিংক / পাথ
-                </label>
-                <input
-                  id="article-image-url"
-                  type="text"
-                  required
-                  value={featuredImage}
-                  placeholder="https://... ছবির লিংক পেস্ট করুন"
-                  onChange={(e) => {
-                    setImagePreviewError(false);
-                    setFeaturedImage(e.target.value);
-                  }}
-                  onBlur={(e) => {
-                    const normalized = normalizeExternalImageUrl(e.target.value);
-                    if (normalized && normalized !== e.target.value) {
-                      setFeaturedImage(normalized);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
-                />
+                  {uploadError}
+                </p>
+              )}
+
+              {storageInfo?.mode === "unconfigured" && !uploadError && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  প্রোডাকশনে ফাইল আপলোডের জন্য ক্লাউড স্টোরেজ (Cloudinary বা Supabase Storage) এনভায়রনমেন্ট ভ্যারিয়েবল সেট করুন। আপাতত নিচে সরাসরি ছবির লিংক ব্যবহার করতে পারেন।
+                </div>
+              )}
+
+              {storageInfo?.mode === "local-fallback" && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  লোকাল ডেভ মোড: আপলোডকৃত ছবি স্থানীয়ভাবে <code className="font-mono">/uploads/</code> ফোল্ডারে সংরক্ষিত হবে।
+                </p>
+              )}
+
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="article-image-url"
+                    className="block text-xs font-bold text-slate-700 dark:text-slate-300"
+                  >
+                    অথবা ছবির লিংক / পাথ
+                  </label>
+                  {featuredImage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resolveAbortRef.current?.abort();
+                        setFeaturedImage("");
+                        setImagePreviewError(false);
+                        setImageLinkError(null);
+                        setFallbackProxyPreviewUrl(null);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                      <span>মুছুন</span>
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="article-image-url"
+                    type="text"
+                    inputMode="url"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    required
+                    value={featuredImage}
+                    placeholder="https://... ছবির বা ড্রাইভ/নিউজ লিংক পেস্ট করুন"
+                    onChange={(e) => {
+                      resolveAbortRef.current?.abort();
+                      setImagePreviewError(false);
+                      setImageLinkError(null);
+                      setFallbackProxyPreviewUrl(null);
+                      setFeaturedImage(e.target.value);
+                    }}
+                    onBlur={(e) => {
+                      const normalized = normalizeExternalImageUrl(e.target.value);
+                      if (normalized && normalized !== e.target.value) {
+                        setFeaturedImage(normalized);
+                      }
+                    }}
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+                  />
+                  {featuredImage.trim() && !featuredImage.trim().startsWith("/") && (
+                    <button
+                      type="button"
+                      disabled={resolvingImageLink}
+                      onClick={() => {
+                        void handleManualResolveLink();
+                      }}
+                      title="লিংক থেকে ছবি আনুন"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      {resolvingImageLink ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>আনুন</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div>

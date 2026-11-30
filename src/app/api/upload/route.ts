@@ -3,6 +3,9 @@ import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/csrf";
 import { getClientIp, recordRateLimitAttempt } from "@/lib/rate-limit";
 import {
+  getStorageStatus,
+  StorageConfigError,
+  StorageProviderError,
   uploadImageToStorage,
   type AllowedImageExtension,
 } from "@/lib/storage";
@@ -40,6 +43,15 @@ function detectImageExtension(buffer: Buffer): AllowedImageExtension | null {
   }
 
   return null;
+}
+
+export async function GET(request: NextRequest) {
+  const session = await getVerifiedAdminSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  return NextResponse.json(getStorageStatus(), { status: 200 });
 }
 
 export async function POST(request: NextRequest) {
@@ -104,15 +116,29 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("STORAGE_NOT_CONFIGURED")) {
-      console.error("Storage configuration missing:", message);
+    if (error instanceof StorageConfigError) {
+      console.error("Storage configuration missing:", error.message);
       return NextResponse.json(
         {
+          code: "STORAGE_NOT_CONFIGURED",
+          missingHints: error.missingHints,
           error:
             "ক্লাউড স্টোরেজ (Cloudinary বা Supabase Storage) কনফিগার করা হয়নি। অনুগ্রহ করে এনভায়রনমেন্ট ভ্যারিয়েবল সেট করুন।",
         },
         { status: 503 }
+      );
+    }
+
+    if (error instanceof StorageProviderError) {
+      console.error("Cloud storage provider error:", error.provider, error.message);
+      return NextResponse.json(
+        {
+          code: "STORAGE_PROVIDER_ERROR",
+          provider: error.provider,
+          error:
+            "ক্লাউড স্টোরেজে ছবি সংরক্ষণ করা যায়নি। অনুগ্রহ করে স্টোরেজ কী ও বাকেট কনফিগারেশন যাচাই করুন।",
+        },
+        { status: 502 }
       );
     }
 

@@ -17,6 +17,10 @@
 /.next/
 /out/
 
+# local uploaded media (dev fallback)
+/public/uploads/*
+!/public/uploads/.gitkeep
+
 # production
 /build
 

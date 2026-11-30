@@ -47,8 +47,9 @@ Copy `.env.example` to `.env` and configure:
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ALLOWED_EMAILS` — Google OAuth credentials and comma-separated allowlist (**required** in production when Google OAuth is enabled). Configure the authorized redirect URI in Google Cloud Console as:
   `https://akhipoultrynews.vercel.app/api/auth/google/callback`
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` — Required when running `npm run db:seed` in production
-- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` — Image upload provider (Option A)
-- `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` — Fallback storage (Option B)
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (or `CLOUDINARY_URL`), `CLOUDINARY_FOLDER` — Image upload provider (Option A)
+- `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` — Fallback storage (Option B; bucket `news-images` is auto-created if missing)
+- Local development automatically falls back to `public/uploads/` when cloud storage variables are unset (disabled on serverless deployments like Vercel)
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — Distributed rate limiting across serverless instances
 - `CRON_SECRET` — Optional Bearer secret for `GET /api/cron/cleanup-analytics` (automated 90-day `page_visits` retention pruning)
 

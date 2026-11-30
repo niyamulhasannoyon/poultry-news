@@ -14,6 +14,7 @@ import {
   Save,
   Sliders,
   CheckCircle2,
+  AlertCircle,
   Move,
 } from "lucide-react";
 import {
@@ -116,10 +117,17 @@ export function PhotocardStudio({
   });
 
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [imageLoadError, setImageLoadError] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusTone, setStatusTone] = useState<"success" | "error">("success");
+
+  function showStatus(message: string, tone: "success" | "error" = "success") {
+    setStatusTone(tone);
+    setStatusMessage(message);
+  }
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const previewWrapRef = useRef<HTMLDivElement | null>(null);
@@ -156,6 +164,7 @@ export function PhotocardStudio({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadError(null);
     setStatusMessage(null);
     try {
       const fd = new FormData();
@@ -172,11 +181,13 @@ export function PhotocardStudio({
         panY: 0,
         zoom: 1,
       }));
-      setStatusMessage("ছবি আপলোড সম্পন্ন হয়েছে।");
+      setImageLoadError(false);
+      showStatus("ছবি আপলোড সম্পন্ন হয়েছে।", "success");
     } catch (err) {
-      setStatusMessage(
-        err instanceof Error ? err.message : "ছবি আপলোড করা যায়নি।"
-      );
+      const message =
+        err instanceof Error ? err.message : "ছবি আপলোড করা যায়নি।";
+      setUploadError(message);
+      showStatus(message, "error");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -209,10 +220,10 @@ export function PhotocardStudio({
           chickenUnit: data.rate.chickenUnit,
           note: data.rate.note || "",
         }));
-        setStatusMessage("সর্বশেষ বাজারদর সিঙ্ক করা হয়েছে।");
+        showStatus("সর্বশেষ বাজারদর সিঙ্ক করা হয়েছে।", "success");
       }
     } catch {
-      setStatusMessage("বাজারদর সিঙ্ক করতে সমস্যা হয়েছে।");
+      showStatus("বাজারদর সিঙ্ক করতে সমস্যা হয়েছে।", "error");
     }
   }
 
@@ -229,9 +240,9 @@ export function PhotocardStudio({
         }),
       });
       if (!res.ok) throw new Error("Failed");
-      setStatusMessage("ফুটার ব্যাজ ও ব্র্যান্ড সেটিংস সেভ করা হয়েছে।");
+      showStatus("ফুটার ব্যাজ ও ব্র্যান্ড সেটিংস সেভ করা হয়েছে।", "success");
     } catch {
-      setStatusMessage("সেটিংস সেভ করা যায়নি।");
+      showStatus("সেটিংস সেভ করা যায়নি।", "error");
     } finally {
       setSavingSettings(false);
     }
@@ -280,11 +291,12 @@ export function PhotocardStudio({
       link.href = dataUrl;
       link.click();
 
-      setStatusMessage("হাই-রেজোলিউশন (2x) PNG ফটোকার্ড ডাউনলোড সম্পন্ন হয়েছে!");
+      showStatus("হাই-রেজোলিউশন (2x) PNG ফটোকার্ড ডাউনলোড সম্পন্ন হয়েছে!", "success");
     } catch (err) {
       console.error("PNG export error:", err);
-      setStatusMessage(
-        "PNG এক্সপোর্ট করতে সমস্যা হয়েছে। অনুগ্রহ করে লোকাল আপলোডকৃত ছবি ব্যবহার করুন।"
+      showStatus(
+        "PNG এক্সপোর্ট করতে সমস্যা হয়েছে। অনুগ্রহ করে লোকাল আপলোডকৃত ছবি ব্যবহার করুন।",
+        "error"
       );
     } finally {
       setExporting(false);
@@ -375,11 +387,19 @@ export function PhotocardStudio({
 
       {statusMessage && (
         <div
-          role="status"
+          role={statusTone === "error" ? "alert" : "status"}
           aria-live="polite"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold ${
+            statusTone === "error"
+              ? "border-red-200 bg-red-50 text-red-900 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
+              : "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+          }`}
         >
-          <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          {statusTone === "error" ? (
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          )}
           <span>{statusMessage}</span>
         </div>
       )}
@@ -641,6 +661,15 @@ export function PhotocardStudio({
                     className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   />
                 </div>
+
+                {uploadError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300"
+                  >
+                    {uploadError}
+                  </p>
+                )}
 
                 {imageLoadError && (
                   <p
