@@ -101,13 +101,13 @@ export function AdminLoginForm({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={googleRedirecting || loading}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-xs transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60 dark:border-slate-200 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
           >
             <GoogleIcon />
             <span>
               {googleRedirecting
                 ? "গুগলে নেওয়া হচ্ছে..."
-                : "Google দিয়ে সাইন ইন করুন"}
+                : "Sign in with Google / গুগল দিয়ে সাইন ইন"}
             </span>
           </button>
 
@@ -148,7 +148,7 @@ export function AdminLoginForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@akhipoultry.com"
+            placeholder="আপনার অ্যাডমিন ইমেইল লিখুন"
             className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
         </div>
@@ -170,7 +170,7 @@ export function AdminLoginForm({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="আপনার পাসওয়ার্ড লিখুন"
               className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-12 text-base text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <button
