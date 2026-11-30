@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { getSiteUrl, resolveSiteAssetUrl } from "@/lib/site";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 function escapeXml(value: string): string {
   return value
