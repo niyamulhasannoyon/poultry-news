@@ -26,6 +26,7 @@ import {
 } from "@/components/PhotocardCanvas";
 import { formatBengaliDate, splitHeadlineForPhotocard } from "@/lib/bengali";
 import { SOURCE_PRESETS } from "@/lib/categories";
+import { normalizeExternalImageUrl } from "@/lib/image-url";
 
 export interface StudioArticleOption {
   id: string;
@@ -117,6 +118,7 @@ export function PhotocardStudio({
   const [uploading, setUploading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -619,16 +621,35 @@ export function PhotocardStudio({
                     />
                   </label>
                   <input
-                    type="url"
+                    type="text"
+                    inputMode="url"
+                    spellCheck={false}
+                    autoCapitalize="none"
                     aria-label="অথবা ছবির URL দিন"
-                    placeholder="অথবা ছবির URL পেস্ট করুন"
+                    placeholder="ছবির বা Pexels পেজের URL পেস্ট করুন"
                     value={news.imageUrl}
-                    onChange={(e) =>
-                      setNews((p) => ({ ...p, imageUrl: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      setImageLoadError(false);
+                      setNews((p) => ({ ...p, imageUrl: e.target.value }));
+                    }}
+                    onBlur={(e) => {
+                      const normalized = normalizeExternalImageUrl(e.target.value);
+                      if (normalized && normalized !== e.target.value) {
+                        setNews((p) => ({ ...p, imageUrl: normalized }));
+                      }
+                    }}
                     className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   />
                 </div>
+
+                {imageLoadError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300"
+                  >
+                    লিংকটি থেকে ছবি লোড করা যায়নি। সরাসরি ছবির লিংক (.jpg/.png/.webp), Pexels ফটো লিংক দিন অথবা “ছবি আপলোড করুন” ব্যবহার করুন।
+                  </p>
+                )}
 
                 <div className="grid grid-cols-1 gap-2.5 pt-1">
                   <div>
@@ -1082,6 +1103,8 @@ export function PhotocardStudio({
                   news={news}
                   market={market}
                   brand={brand}
+                  onImageLoad={() => setImageLoadError(false)}
+                  onImageError={() => setImageLoadError(true)}
                   onPointerPan={(dx, dy) =>
                     setNews((p) => ({
                       ...p,

@@ -7,7 +7,6 @@ import type { ArticleCategory } from "@prisma/client";
 import {
   Save,
   Upload,
-  Sparkles,
   ArrowLeft,
   Calendar,
   ExternalLink,
@@ -18,8 +17,8 @@ import { CATEGORIES, SOURCE_PRESETS } from "@/lib/categories";
 import {
   formatBengaliDate,
   generateSlug,
-  splitHeadlineForPhotocard,
 } from "@/lib/bengali";
+import { normalizeExternalImageUrl } from "@/lib/image-url";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import {
   FacebookHelperDialog,
@@ -96,15 +95,6 @@ export function ArticleEditorForm({
   );
   const [excerpt, setExcerpt] = useState(initialArticle?.excerpt ?? "");
   const [content, setContent] = useState(initialArticle?.content ?? "");
-  const [photocardLine1, setPhotocardLine1] = useState(
-    initialArticle?.photocardLine1 ?? ""
-  );
-  const [photocardLine2, setPhotocardLine2] = useState(
-    initialArticle?.photocardLine2 ?? ""
-  );
-  const [photocardSubtitle, setPhotocardSubtitle] = useState(
-    initialArticle?.photocardSubtitle ?? ""
-  );
   const [published, setPublished] = useState(initialArticle?.published ?? true);
   const [featured, setFeatured] = useState(initialArticle?.featured ?? false);
   const [publishDate, setPublishDate] = useState(
@@ -112,6 +102,7 @@ export function ArticleEditorForm({
   );
 
   const [uploading, setUploading] = useState(false);
+  const [imagePreviewError, setImagePreviewError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fbHelperArticle, setFbHelperArticle] =
@@ -142,6 +133,7 @@ export function ArticleEditorForm({
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Upload failed");
       setFeaturedImage(data.url);
+      setImagePreviewError(false);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "ছবি আপলোড করতে ব্যর্থ হয়েছে।"
@@ -173,13 +165,10 @@ export function ArticleEditorForm({
           category,
           sourceName,
           sourceUrl,
-          featuredImage,
+          featuredImage: normalizeExternalImageUrl(featuredImage) || featuredImage,
           imageCaption,
           excerpt,
           content,
-          photocardLine1,
-          photocardLine2,
-          photocardSubtitle,
           published,
           featured,
           publishedAt: published
@@ -217,7 +206,6 @@ export function ArticleEditorForm({
     }
   }
 
-  const autoSplit = splitHeadlineForPhotocard(title);
   const formattedBnDate = formatBengaliDate(
     new Date(`${publishDate}T09:00:00+06:00`)
   );
@@ -236,24 +224,15 @@ export function ArticleEditorForm({
 
           <div className="flex flex-wrap items-center gap-2">
             {mode === "edit" && initialArticle && (
-              <>
-                <Link
-                  href={`/news/${initialArticle.slug}?preview=true`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60"
-                >
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                  <span>প্রিভিউ</span>
-                </Link>
-                <Link
-                  href={`/admin/photocard?articleId=${initialArticle.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800 hover:bg-orange-100 dark:border-orange-700/60 dark:bg-orange-950/60 dark:text-orange-300 dark:hover:bg-orange-900/60"
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>ফটোকার্ড তৈরি</span>
-                </Link>
-              </>
+              <Link
+                href={`/news/${initialArticle.slug}?preview=true`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60"
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                <span>প্রিভিউ</span>
+              </Link>
             )}
             <button
               type="submit"
@@ -378,69 +357,6 @@ export function ArticleEditorForm({
                   সংবাদের বিস্তারিত বিবরণ <span className="text-red-600 dark:text-red-400">*</span>
                 </span>
                 <RichTextEditor value={content} onChange={setContent} />
-              </div>
-            </div>
-
-            {/* Photocard Line Overrides */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-                <Sparkles className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
-                <span>ফটোকার্ড হেডলাইন কাস্টমাইজেশন (ঐচ্ছিক)</span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                খালি রাখলে ফটোকার্ড স্টুডিও স্বয়ংক্রিয়ভাবে শিরোনামটি দুই লাইনে ভাগ করে নেবে।
-              </p>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="pc-l1"
-                    className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
-                  >
-                    লাইন ১ (সাদা)
-                  </label>
-                  <input
-                    id="pc-l1"
-                    type="text"
-                    value={photocardLine1}
-                    onChange={(e) => setPhotocardLine1(e.target.value)}
-                    placeholder={autoSplit.line1 || "প্রথম লাইন"}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="pc-l2"
-                    className="mb-1 block text-xs font-bold text-orange-700 dark:text-orange-400"
-                  >
-                    লাইন ২ (কমলা হাইলাইট)
-                  </label>
-                  <input
-                    id="pc-l2"
-                    type="text"
-                    value={photocardLine2}
-                    onChange={(e) => setPhotocardLine2(e.target.value)}
-                    placeholder={autoSplit.line2 || "দ্বিতীয় লাইন"}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="pc-sub"
-                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
-                >
-                  লাইন ৩ (বক্তা / উপ-শিরোনাম)
-                </label>
-                <input
-                  id="pc-sub"
-                  type="text"
-                  value={photocardSubtitle}
-                  onChange={(e) => setPhotocardSubtitle(e.target.value)}
-                  placeholder="যেমন: — প্রাণিসম্পদ অধিদপ্তর সূত্র"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
-                />
               </div>
             </div>
           </div>
@@ -604,25 +520,41 @@ export function ArticleEditorForm({
               </div>
             </div>
 
-            {/* Featured Image */}
+            {/* Featured / Photocard Image */}
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
-                ফিচার্ড ছবি <span className="text-red-600 dark:text-red-400">*</span>
-              </h2>
+              <div className="border-b border-slate-100 pb-2 dark:border-slate-800">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  ফটোকার্ড / ফিচার্ড ছবি <span className="text-red-600 dark:text-red-400">*</span>
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  তৈরি করা ফটোকার্ড বা সংবাদের ছবি আপলোড করুন অথবা ছবির লিংক দিন।
+                </p>
+              </div>
 
               <div className="aspect-[16/10] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={featuredImage || "/images/seed/broiler-farm-bd.jpg"}
-                  alt="ফিচার্ড ছবি প্রিভিউ"
+                  src={normalizeExternalImageUrl(featuredImage) || "/images/seed/broiler-farm-bd.jpg"}
+                  alt="ফটোকার্ড / ফিচার্ড ছবি প্রিভিউ"
+                  onLoad={() => setImagePreviewError(false)}
+                  onError={() => setImagePreviewError(true)}
                   className="h-full w-full object-cover"
                 />
               </div>
 
+              {imagePreviewError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300"
+                >
+                  ছবির লিংকটি থেকে প্রিভিউ লোড করা যায়নি। সরাসরি ছবির লিংক দিন অথবা ছবি আপলোড করুন।
+                </p>
+              )}
+
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600">
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{uploading ? "আপলোড হচ্ছে..." : "ছবি আপলোড"}</span>
+                  <span>{uploading ? "আপলোড হচ্ছে..." : "ফটোকার্ড / ছবি আপলোড"}</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -640,15 +572,25 @@ export function ArticleEditorForm({
                   htmlFor="article-image-url"
                   className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
-                  অথবা ছবির পাথ / URL
+                  অথবা ছবির লিংক / পাথ
                 </label>
                 <input
                   id="article-image-url"
                   type="text"
                   required
                   value={featuredImage}
-                  onChange={(e) => setFeaturedImage(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  placeholder="https://... ছবির লিংক পেস্ট করুন"
+                  onChange={(e) => {
+                    setImagePreviewError(false);
+                    setFeaturedImage(e.target.value);
+                  }}
+                  onBlur={(e) => {
+                    const normalized = normalizeExternalImageUrl(e.target.value);
+                    if (normalized && normalized !== e.target.value) {
+                      setFeaturedImage(normalized);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
 

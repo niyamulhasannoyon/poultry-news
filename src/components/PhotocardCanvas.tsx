@@ -3,6 +3,7 @@
 import React from "react";
 import { ShieldCheck, TrendingUp, Award } from "lucide-react";
 import { AkhiLogo } from "@/components/AkhiLogo";
+import { normalizeExternalImageUrl } from "@/lib/image-url";
 
 export type PhotocardTemplate = "news" | "market-rate";
 export type PhotocardAspect = "1080x1080" | "1080x1350";
@@ -59,23 +60,28 @@ interface PhotocardCanvasProps {
   market: PhotocardMarketData;
   brand: PhotocardBrandData;
   onPointerPan?: (dxPct: number, dyPct: number) => void;
+  onImageLoad?: () => void;
+  onImageError?: () => void;
 }
 
 function resolveCanvasImageUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return "/images/seed/broiler-farm-bd.jpg";
+  const normalized = normalizeExternalImageUrl(rawUrl);
+  if (!normalized) return "/images/seed/broiler-farm-bd.jpg";
   if (
-    trimmed.startsWith("/") ||
-    trimmed.startsWith("data:") ||
-    trimmed.startsWith("blob:")
+    normalized.startsWith("/") ||
+    normalized.startsWith("data:") ||
+    normalized.startsWith("blob:")
   ) {
-    return trimmed;
+    return normalized;
   }
-  if (/^https?:\/\//i.test(trimmed)) {
-    if (typeof window !== "undefined" && trimmed.startsWith(window.location.origin)) {
-      return trimmed;
+  if (/^https?:\/\//i.test(normalized)) {
+    if (
+      typeof window !== "undefined" &&
+      normalized.startsWith(window.location.origin)
+    ) {
+      return normalized;
     }
-    return `/api/image-proxy?url=${encodeURIComponent(trimmed)}`;
+    return `/api/image-proxy?url=${encodeURIComponent(normalized)}`;
   }
   return "/images/seed/broiler-farm-bd.jpg";
 }
@@ -88,6 +94,8 @@ export function PhotocardCanvas({
   market,
   brand,
   onPointerPan,
+  onImageLoad,
+  onImageError,
 }: PhotocardCanvasProps) {
   const width = 1080;
   const height = aspect === "1080x1350" ? 1350 : 1080;
@@ -96,6 +104,7 @@ export function PhotocardCanvas({
   const photoHeight = aspect === "1080x1350" ? 760 : 566;
 
   const dragStartRef = React.useRef<{ x: number; y: number } | null>(null);
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (!onPointerPan) return;
@@ -121,6 +130,7 @@ export function PhotocardCanvas({
   }
 
   const displayImageSrc = resolveCanvasImageUrl(news.imageUrl);
+  const hasLoadError = failedSrc === displayImageSrc;
 
   return (
     <div
@@ -216,6 +226,14 @@ export function PhotocardCanvas({
               src={displayImageSrc}
               alt={news.headlineLine1 || "সংবাদ ছবি"}
               crossOrigin="anonymous"
+              onLoad={() => {
+                if (failedSrc) setFailedSrc(null);
+                onImageLoad?.();
+              }}
+              onError={() => {
+                setFailedSrc(displayImageSrc);
+                onImageError?.();
+              }}
               style={{
                 width: "100%",
                 height: "100%",
@@ -223,7 +241,7 @@ export function PhotocardCanvas({
                 objectPosition: "50% 50%",
                 transform: `translate(${news.panX}%, ${news.panY}%) scale(${news.zoom})`,
                 transformOrigin: "center center",
-                display: "block",
+                display: hasLoadError ? "none" : "block",
                 pointerEvents: "none",
               }}
             />
