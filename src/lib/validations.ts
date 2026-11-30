@@ -168,29 +168,34 @@ export const createMarketRateSchema = z.object({
   redEggPrice: z
     .string()
     .trim()
-    .min(1, "লাল ডিমের দর লিখুন।")
+    .min(1, "লাল ডিমের পাইকারি দর লিখুন।")
     .max(40, "লাল ডিমের দর সর্বোচ্চ ৪০ অক্ষর।"),
+  redEggRetailPrice: optionalTrimmedString(40),
   whiteEggPrice: z
     .string()
     .trim()
-    .min(1, "সাদা ডিমের দর লিখুন।")
+    .min(1, "সাদা ডিমের পাইকারি দর লিখুন।")
     .max(40, "সাদা ডিমের দর সর্বোচ্চ ৪০ অক্ষর।"),
+  whiteEggRetailPrice: optionalTrimmedString(40),
   eggUnit: optionalTrimmedString(40),
   broilerPrice: z
     .string()
     .trim()
-    .min(1, "ব্রয়লার মুরগির দর লিখুন।")
+    .min(1, "ব্রয়লার মুরগির পাইকারি দর লিখুন।")
     .max(40, "ব্রয়লার দর সর্বোচ্চ ৪০ অক্ষর।"),
+  broilerRetailPrice: optionalTrimmedString(40),
   sonaliPrice: z
     .string()
     .trim()
-    .min(1, "সোনালী মুরগির দর লিখুন।")
+    .min(1, "সোনালী মুরগির পাইকারি দর লিখুন।")
     .max(40, "সোনালী দর সর্বোচ্চ ৪০ অক্ষর।"),
+  sonaliRetailPrice: optionalTrimmedString(40),
   cockPrice: z
     .string()
     .trim()
-    .min(1, "কক মুরগির দর লিখুন।")
+    .min(1, "কক মুরগির পাইকারি দর লিখুন।")
     .max(40, "কক দর সর্বোচ্চ ৪০ অক্ষর।"),
+  cockRetailPrice: optionalTrimmedString(40),
   chickenUnit: optionalTrimmedString(40),
   marketLocation: optionalTrimmedString(150),
   note: optionalTrimmedString(500),
@@ -199,11 +204,16 @@ export const createMarketRateSchema = z.object({
 export const updateMarketRateSchema = z.object({
   dateLabelBn: z.string().trim().min(1).max(80).optional(),
   redEggPrice: z.string().trim().min(1).max(40).optional(),
+  redEggRetailPrice: z.string().trim().min(1).max(40).optional(),
   whiteEggPrice: z.string().trim().min(1).max(40).optional(),
+  whiteEggRetailPrice: z.string().trim().min(1).max(40).optional(),
   eggUnit: z.string().trim().min(1).max(40).optional(),
   broilerPrice: z.string().trim().min(1).max(40).optional(),
+  broilerRetailPrice: z.string().trim().min(1).max(40).optional(),
   sonaliPrice: z.string().trim().min(1).max(40).optional(),
+  sonaliRetailPrice: z.string().trim().min(1).max(40).optional(),
   cockPrice: z.string().trim().min(1).max(40).optional(),
+  cockRetailPrice: z.string().trim().min(1).max(40).optional(),
   chickenUnit: z.string().trim().min(1).max(40).optional(),
   marketLocation: z.string().trim().min(1).max(150).optional(),
   note: optionalTrimmedString(500),

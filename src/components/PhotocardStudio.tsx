@@ -190,11 +190,19 @@ export function PhotocardStudio({
           dateLabelBn: data.rate.dateLabelBn,
           marketLocation: data.rate.marketLocation,
           redEggPrice: data.rate.redEggPrice,
+          redEggRetailPrice: data.rate.redEggRetailPrice || data.rate.redEggPrice,
           whiteEggPrice: data.rate.whiteEggPrice,
+          whiteEggRetailPrice:
+            data.rate.whiteEggRetailPrice || data.rate.whiteEggPrice,
           eggUnit: data.rate.eggUnit,
           broilerPrice: data.rate.broilerPrice,
+          broilerRetailPrice:
+            data.rate.broilerRetailPrice || data.rate.broilerPrice,
           sonaliPrice: data.rate.sonaliPrice,
+          sonaliRetailPrice:
+            data.rate.sonaliRetailPrice || data.rate.sonaliPrice,
           cockPrice: data.rate.cockPrice,
+          cockRetailPrice: data.rate.cockRetailPrice || data.rate.cockPrice,
           chickenUnit: data.rate.chickenUnit,
           note: data.rate.note || "",
         });
@@ -718,74 +726,195 @@ export function PhotocardStudio({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-orange-200/80 bg-orange-50/40 p-2.5">
+                  <div className="mb-1.5 text-xs font-bold text-orange-800">
                     লাল ডিম
-                  </label>
-                  <input
-                    type="text"
-                    value={market.redEggPrice}
-                    onChange={(e) =>
-                      setMarket((p) => ({ ...p, redEggPrice: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold"
-                  />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                        পাইকারি
+                      </label>
+                      <input
+                        type="text"
+                        value={market.redEggPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({ ...p, redEggPrice: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-emerald-800">
+                        খুচরা
+                      </label>
+                      <input
+                        type="text"
+                        value={market.redEggRetailPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({
+                            ...p,
+                            redEggRetailPrice: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800">
                     সাদা ডিম
-                  </label>
-                  <input
-                    type="text"
-                    value={market.whiteEggPrice}
-                    onChange={(e) =>
-                      setMarket((p) => ({ ...p, whiteEggPrice: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold"
-                  />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                        পাইকারি
+                      </label>
+                      <input
+                        type="text"
+                        value={market.whiteEggPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({
+                            ...p,
+                            whiteEggPrice: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-emerald-800">
+                        খুচরা
+                      </label>
+                      <input
+                        type="text"
+                        value={market.whiteEggRetailPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({
+                            ...p,
+                            whiteEggRetailPrice: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800">
                     ব্রয়লার
-                  </label>
-                  <input
-                    type="text"
-                    value={market.broilerPrice}
-                    onChange={(e) =>
-                      setMarket((p) => ({ ...p, broilerPrice: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold"
-                  />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600">
+                        পাইকারি
+                      </label>
+                      <input
+                        type="text"
+                        value={market.broilerPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({ ...p, broilerPrice: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800">
+                        খুচরা
+                      </label>
+                      <input
+                        type="text"
+                        value={market.broilerRetailPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({
+                            ...p,
+                            broilerRetailPrice: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800">
                     সোনালী
-                  </label>
-                  <input
-                    type="text"
-                    value={market.sonaliPrice}
-                    onChange={(e) =>
-                      setMarket((p) => ({ ...p, sonaliPrice: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold"
-                  />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600">
+                        পাইকারি
+                      </label>
+                      <input
+                        type="text"
+                        value={market.sonaliPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({ ...p, sonaliPrice: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800">
+                        খুচরা
+                      </label>
+                      <input
+                        type="text"
+                        value={market.sonaliRetailPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({
+                            ...p,
+                            sonaliRetailPrice: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800">
                     কক / ককরেল
-                  </label>
-                  <input
-                    type="text"
-                    value={market.cockPrice}
-                    onChange={(e) =>
-                      setMarket((p) => ({ ...p, cockPrice: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold"
-                  />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600">
+                        পাইকারি
+                      </label>
+                      <input
+                        type="text"
+                        value={market.cockPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({ ...p, cockPrice: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800">
+                        খুচরা
+                      </label>
+                      <input
+                        type="text"
+                        value={market.cockRetailPrice}
+                        onChange={(e) =>
+                          setMarket((p) => ({
+                            ...p,
+                            cockRetailPrice: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 

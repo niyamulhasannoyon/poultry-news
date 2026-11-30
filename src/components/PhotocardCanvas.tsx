@@ -27,11 +27,16 @@ export interface PhotocardMarketData {
   dateLabelBn: string;
   marketLocation: string;
   redEggPrice: string;
+  redEggRetailPrice: string;
   whiteEggPrice: string;
+  whiteEggRetailPrice: string;
   eggUnit: string;
   broilerPrice: string;
+  broilerRetailPrice: string;
   sonaliPrice: string;
+  sonaliRetailPrice: string;
   cockPrice: string;
+  cockRetailPrice: string;
   chickenUnit: string;
   note: string;
 }
@@ -84,8 +89,8 @@ export function PhotocardCanvas({
   const width = 1080;
   const height = aspect === "1080x1350" ? 1350 : 1080;
   const headerHeight = 76;
-  const footerHeight = 104;
-  const photoHeight = aspect === "1080x1350" ? 760 : 570;
+  const footerHeight = 108;
+  const photoHeight = aspect === "1080x1350" ? 760 : 566;
 
   const dragStartRef = React.useRef<{ x: number; y: number } | null>(null);
 
@@ -322,14 +327,14 @@ export function PhotocardCanvas({
           </div>
         </div>
       ) : (
-        /* Bonus Template 2: Daily Market Rate Card */
+        /* Bonus Template 2: Daily Market Rate Card (Wholesale + Retail) */
         <div
           style={{
             flex: 1,
             background:
-              "radial-gradient(circle at 85% 15%, rgba(234,88,12,0.22) 0%, rgba(6,95,70,0.22) 38%, #000000 78%)",
-            backgroundColor: "#000000",
-            padding: aspect === "1080x1350" ? "44px 48px 34px" : "30px 46px 22px",
+              "radial-gradient(circle at 85% 15%, rgba(234,88,12,0.22) 0%, rgba(6,95,70,0.24) 38%, #020617 82%)",
+            backgroundColor: "#020617",
+            padding: aspect === "1080x1350" ? "38px 46px 30px" : "22px 44px 18px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
@@ -344,19 +349,19 @@ export function PhotocardCanvas({
                 color: "#ECFDF5",
                 border: "2px solid #10B981",
                 borderRadius: "9999px",
-                padding: "7px 26px",
-                fontSize: "24px",
+                padding: "5px 24px",
+                fontSize: "22px",
                 fontWeight: 700,
-                marginBottom: "14px",
+                marginBottom: aspect === "1080x1350" ? "12px" : "8px",
               }}
             >
-              দৈনিক পাইকারি বাজারদর আপডেট
+              দৈনিক পাইকারি ও খুচরা বাজারদর
             </div>
             <div
               style={{
-                fontSize: aspect === "1080x1350" ? "58px" : "50px",
+                fontSize: aspect === "1080x1350" ? "54px" : "44px",
                 fontWeight: 700,
-                lineHeight: 1.22,
+                lineHeight: 1.2,
                 color: "#FFFFFF",
               }}
             >
@@ -364,8 +369,8 @@ export function PhotocardCanvas({
             </div>
             <div
               style={{
-                marginTop: "8px",
-                fontSize: "25px",
+                marginTop: "6px",
+                fontSize: "23px",
                 fontWeight: 500,
                 color: "#CBD5E1",
               }}
@@ -379,7 +384,7 @@ export function PhotocardCanvas({
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: aspect === "1080x1350" ? "26px" : "18px",
+              gap: aspect === "1080x1350" ? "24px" : "14px",
             }}
           >
             {/* Egg Section */}
@@ -387,8 +392,8 @@ export function PhotocardCanvas({
               style={{
                 backgroundColor: "#0F172A",
                 border: "2px solid #334155",
-                borderRadius: "24px",
-                padding: aspect === "1080x1350" ? "28px 34px" : "22px 30px",
+                borderRadius: "22px",
+                padding: aspect === "1080x1350" ? "24px 32px" : "16px 26px",
               }}
             >
               <div
@@ -396,19 +401,19 @@ export function PhotocardCanvas({
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  marginBottom: "16px",
+                  marginBottom: aspect === "1080x1350" ? "16px" : "12px",
                   borderBottom: "2px solid #1E293B",
-                  paddingBottom: "10px",
+                  paddingBottom: "8px",
                 }}
               >
-                <span style={{ fontSize: "32px", fontWeight: 700, color: "#FDBA74" }}>
-                  ডিমের পাইকারি দর
+                <span style={{ fontSize: "28px", fontWeight: 700, color: "#FDBA74" }}>
+                  ডিমের পাইকারি ও খুচরা দর
                 </span>
                 <span
                   style={{
-                    fontSize: "22px",
+                    fontSize: "20px",
                     fontWeight: 600,
-                    color: "#94A3B8",
+                    color: "#CBD5E1",
                     backgroundColor: "#1E293B",
                     padding: "4px 16px",
                     borderRadius: "9999px",
@@ -418,54 +423,90 @@ export function PhotocardCanvas({
                 </span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                <div
-                  style={{
-                    backgroundColor: "#1E293B",
-                    borderRadius: "18px",
-                    padding: "18px 24px",
-                    borderLeft: "6px solid #EA580C",
-                  }}
-                >
-                  <div style={{ fontSize: "26px", fontWeight: 600, color: "#E2E8F0" }}>
-                    লাল ডিম
-                  </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
+                {[
+                  {
+                    label: "লাল ডিম",
+                    wholesale: market.redEggPrice,
+                    retail: market.redEggRetailPrice,
+                    border: "#EA580C",
+                    wholesaleColor: "#F97316",
+                  },
+                  {
+                    label: "সাদা ডিম",
+                    wholesale: market.whiteEggPrice,
+                    retail: market.whiteEggRetailPrice,
+                    border: "#E2E8F0",
+                    wholesaleColor: "#FFFFFF",
+                  },
+                ].map((egg) => (
                   <div
+                    key={egg.label}
                     style={{
-                      marginTop: "4px",
-                      fontSize: "48px",
-                      fontWeight: 700,
-                      color: "#F97316",
-                      fontVariantNumeric: "tabular-nums",
+                      backgroundColor: "#1E293B",
+                      borderRadius: "16px",
+                      padding: aspect === "1080x1350" ? "18px 22px" : "13px 18px",
+                      borderLeft: `6px solid ${egg.border}`,
                     }}
                   >
-                    ৳ {market.redEggPrice}
+                    <div
+                      style={{
+                        fontSize: "24px",
+                        fontWeight: 700,
+                        color: "#F1F5F9",
+                        marginBottom: "8px",
+                      }}
+                    >
+                      {egg.label}
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: "12px",
+                        alignItems: "end",
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: "18px", fontWeight: 600, color: "#94A3B8" }}>
+                          পাইকারি
+                        </div>
+                        <div
+                          style={{
+                            fontSize: aspect === "1080x1350" ? "38px" : "34px",
+                            fontWeight: 700,
+                            color: egg.wholesaleColor,
+                            lineHeight: 1.15,
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          ৳ {egg.wholesale}
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          borderLeft: "1px solid rgba(255,255,255,0.14)",
+                          paddingLeft: "12px",
+                        }}
+                      >
+                        <div style={{ fontSize: "18px", fontWeight: 600, color: "#6EE7B7" }}>
+                          খুচরা
+                        </div>
+                        <div
+                          style={{
+                            fontSize: aspect === "1080x1350" ? "36px" : "32px",
+                            fontWeight: 700,
+                            color: "#ECFDF5",
+                            lineHeight: 1.15,
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          ৳ {egg.retail}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-
-                <div
-                  style={{
-                    backgroundColor: "#1E293B",
-                    borderRadius: "18px",
-                    padding: "18px 24px",
-                    borderLeft: "6px solid #E2E8F0",
-                  }}
-                >
-                  <div style={{ fontSize: "26px", fontWeight: 600, color: "#E2E8F0" }}>
-                    সাদা ডিম
-                  </div>
-                  <div
-                    style={{
-                      marginTop: "4px",
-                      fontSize: "48px",
-                      fontWeight: 700,
-                      color: "#FFFFFF",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    ৳ {market.whiteEggPrice}
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
 
@@ -474,8 +515,8 @@ export function PhotocardCanvas({
               style={{
                 backgroundColor: "#0F172A",
                 border: "2px solid #065F46",
-                borderRadius: "24px",
-                padding: aspect === "1080x1350" ? "28px 34px" : "22px 30px",
+                borderRadius: "22px",
+                padding: aspect === "1080x1350" ? "24px 32px" : "16px 26px",
               }}
             >
               <div
@@ -483,19 +524,19 @@ export function PhotocardCanvas({
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  marginBottom: "16px",
+                  marginBottom: aspect === "1080x1350" ? "16px" : "12px",
                   borderBottom: "2px solid #1E293B",
-                  paddingBottom: "10px",
+                  paddingBottom: "8px",
                 }}
               >
-                <span style={{ fontSize: "32px", fontWeight: 700, color: "#6EE7B7" }}>
-                  মুরগির পাইকারি দর
+                <span style={{ fontSize: "28px", fontWeight: 700, color: "#6EE7B7" }}>
+                  মুরগির পাইকারি ও খুচরা দর
                 </span>
                 <span
                   style={{
-                    fontSize: "22px",
+                    fontSize: "20px",
                     fontWeight: 600,
-                    color: "#94A3B8",
+                    color: "#CBD5E1",
                     backgroundColor: "#1E293B",
                     padding: "4px 16px",
                     borderRadius: "9999px",
@@ -509,80 +550,91 @@ export function PhotocardCanvas({
                 style={{
                   display: "grid",
                   gridTemplateColumns: "1fr 1fr 1fr",
-                  gap: "16px",
+                  gap: "14px",
                 }}
               >
-                <div
-                  style={{
-                    backgroundColor: "#1E293B",
-                    borderRadius: "18px",
-                    padding: "18px 20px",
-                    borderTop: "5px solid #F97316",
-                  }}
-                >
-                  <div style={{ fontSize: "25px", fontWeight: 600, color: "#CBD5E1" }}>
-                    ব্রয়লার
-                  </div>
+                {[
+                  {
+                    label: "ব্রয়লার",
+                    wholesale: market.broilerPrice,
+                    retail: market.broilerRetailPrice,
+                    accent: "#F97316",
+                    wholesaleColor: "#FFFFFF",
+                  },
+                  {
+                    label: "সোনালী",
+                    wholesale: market.sonaliPrice,
+                    retail: market.sonaliRetailPrice,
+                    accent: "#10B981",
+                    wholesaleColor: "#F97316",
+                  },
+                  {
+                    label: "কক / ককরেল",
+                    wholesale: market.cockPrice,
+                    retail: market.cockRetailPrice,
+                    accent: "#FBBF24",
+                    wholesaleColor: "#FFFFFF",
+                  },
+                ].map((bird) => (
                   <div
+                    key={bird.label}
                     style={{
-                      marginTop: "6px",
-                      fontSize: "38px",
-                      fontWeight: 700,
-                      color: "#FFFFFF",
-                      fontVariantNumeric: "tabular-nums",
+                      backgroundColor: "#1E293B",
+                      borderRadius: "16px",
+                      padding: aspect === "1080x1350" ? "18px 18px" : "13px 16px",
+                      borderTop: `5px solid ${bird.accent}`,
                     }}
                   >
-                    ৳ {market.broilerPrice}
+                    <div
+                      style={{
+                        fontSize: "23px",
+                        fontWeight: 700,
+                        color: "#F1F5F9",
+                        marginBottom: "8px",
+                      }}
+                    >
+                      {bird.label}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: "17px", fontWeight: 600, color: "#94A3B8" }}>
+                        পাইকারি
+                      </div>
+                      <div
+                        style={{
+                          fontSize: aspect === "1080x1350" ? "33px" : "29px",
+                          fontWeight: 700,
+                          color: bird.wholesaleColor,
+                          lineHeight: 1.2,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        ৳ {bird.wholesale}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        paddingTop: "8px",
+                        borderTop: "1px solid rgba(255,255,255,0.12)",
+                      }}
+                    >
+                      <div style={{ fontSize: "17px", fontWeight: 600, color: "#6EE7B7" }}>
+                        খুচরা
+                      </div>
+                      <div
+                        style={{
+                          fontSize: aspect === "1080x1350" ? "30px" : "26px",
+                          fontWeight: 700,
+                          color: "#ECFDF5",
+                          lineHeight: 1.2,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        ৳ {bird.retail}
+                      </div>
+                    </div>
                   </div>
-                </div>
-
-                <div
-                  style={{
-                    backgroundColor: "#1E293B",
-                    borderRadius: "18px",
-                    padding: "18px 20px",
-                    borderTop: "5px solid #10B981",
-                  }}
-                >
-                  <div style={{ fontSize: "25px", fontWeight: 600, color: "#CBD5E1" }}>
-                    সোনালী
-                  </div>
-                  <div
-                    style={{
-                      marginTop: "6px",
-                      fontSize: "38px",
-                      fontWeight: 700,
-                      color: "#F97316",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    ৳ {market.sonaliPrice}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    backgroundColor: "#1E293B",
-                    borderRadius: "18px",
-                    padding: "18px 20px",
-                    borderTop: "5px solid #FBBF24",
-                  }}
-                >
-                  <div style={{ fontSize: "25px", fontWeight: 600, color: "#CBD5E1" }}>
-                    কক / ককরেল
-                  </div>
-                  <div
-                    style={{
-                      marginTop: "6px",
-                      fontSize: "38px",
-                      fontWeight: 700,
-                      color: "#FFFFFF",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    ৳ {market.cockPrice}
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>
@@ -592,14 +644,14 @@ export function PhotocardCanvas({
             <div
               style={{
                 textAlign: "center",
-                fontSize: "23px",
+                fontSize: "21px",
                 fontWeight: 500,
                 color: "#CBD5E1",
-                backgroundColor: "rgba(15, 23, 42, 0.85)",
+                backgroundColor: "rgba(15, 23, 42, 0.88)",
                 border: "1px solid #1E293B",
                 borderRadius: "14px",
-                padding: "12px 24px",
-                lineHeight: 1.4,
+                padding: "10px 22px",
+                lineHeight: 1.35,
               }}
             >
               {market.note}
@@ -608,65 +660,53 @@ export function PhotocardCanvas({
         </div>
       )}
 
-      {/* 3. Branded Angled Geometric Footer Bar */}
+      {/* 3. Professional Broadcast-Style Editorial Footer */}
       <div
         style={{
           position: "relative",
           height: `${footerHeight}px`,
           width: "100%",
-          backgroundColor: "#000000",
+          background:
+            "linear-gradient(95deg, #0D2918 0%, #163C24 40%, #0F172A 100%)",
+          borderTop: "4px solid #D7774A",
           flexShrink: 0,
           overflow: "hidden",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingLeft: "34px",
+          paddingRight: "34px",
+          boxSizing: "border-box",
         }}
       >
-        {/* Pure SVG geometric angled orange strip + slightly raised left brand block */}
-        <svg
-          width="1080"
-          height={footerHeight}
-          viewBox={`0 0 1080 ${footerHeight}`}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          style={{ position: "absolute", inset: 0, display: "block" }}
-          aria-hidden="true"
-        >
-          {/* Main Orange Angled Strip */}
-          <polygon points="0,20 1080,20 1080,104 0,104" fill="#EA580C" />
-          {/* Subtle top highlight accent line */}
-          <polygon points="0,20 1080,20 1080,25 0,25" fill="#FB923C" />
-          {/* Slightly raised angled dark-emerald brand tab on left */}
-          <polygon points="0,2 405,2 442,104 0,104" fill="#064E3B" />
-          {/* Crisp diagonal orange separator edge */}
-          <polygon points="402,2 411,2 448,104 439,104" fill="#F97316" />
-          {/* Top orange accent on raised tab */}
-          <polygon points="0,2 405,2 407,8 0,8" fill="#F97316" />
-        </svg>
-
-        {/* Left Raised Brand Content */}
+        {/* Subtle top highlight sheen */}
         <div
           style={{
-            position: "relative",
-            zIndex: 10,
-            height: "100%",
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: "1px",
+            background:
+              "linear-gradient(90deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 100%)",
+            pointerEvents: "none",
+          }}
+        />
+
+        {/* Left Brand Lockup */}
+        <div
+          style={{
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            paddingLeft: "30px",
-            paddingRight: "32px",
+            gap: "15px",
+            flexShrink: 0,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-              width: "390px",
-              paddingTop: "4px",
-            }}
-          >
-            <AkhiLogo size={54} variant="light" />
+          <AkhiLogo size={60} variant="light" />
+          <div>
             <div
               style={{
-                fontSize: "30px",
+                fontSize: "29px",
                 fontWeight: 700,
                 color: "#FFFFFF",
                 lineHeight: 1.15,
@@ -675,75 +715,99 @@ export function PhotocardCanvas({
             >
               {brand.brandName}
             </div>
+            <div
+              style={{
+                marginTop: "3px",
+                fontSize: "15px",
+                fontWeight: 600,
+                color: "#FDBA74",
+                letterSpacing: "0.02em",
+              }}
+            >
+              AKHI POULTRY FARM • সংবাদ ও খামার সেবা
+            </div>
           </div>
+        </div>
 
-          {/* Right 3 Horizontal Trust Badges */}
+        {/* Hairline Editorial Divider */}
+        <div
+          style={{
+            width: "1px",
+            height: "64px",
+            backgroundColor: "rgba(255, 255, 255, 0.16)",
+            marginLeft: "24px",
+            marginRight: "24px",
+            flexShrink: 0,
+          }}
+        />
+
+        {/* Right Trust Pills + Verified Contact Strip */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            justifyContent: "center",
+            gap: "8px",
+            flex: 1,
+          }}
+        >
           <div
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "flex-end",
-              gap: "22px",
-              paddingTop: "18px",
-              flex: 1,
+              gap: "10px",
+              flexWrap: "nowrap",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {[
+              { text: brand.badge1Text, Icon: ShieldCheck, color: "#34D399" },
+              { text: brand.badge2Text, Icon: TrendingUp, color: "#FB923C" },
+              { text: brand.badge3Text, Icon: Award, color: "#FBBF24" },
+            ].map(({ text, Icon, color }) => (
               <div
+                key={text}
                 style={{
-                  width: "34px",
-                  height: "34px",
-                  borderRadius: "9999px",
-                  backgroundColor: "rgba(255,255,255,0.2)",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  justifyContent: "center",
+                  gap: "7px",
+                  backgroundColor: "rgba(255, 255, 255, 0.08)",
+                  border: "1px solid rgba(255, 255, 255, 0.16)",
+                  borderRadius: "9999px",
+                  padding: "6px 14px",
+                  whiteSpace: "nowrap",
                 }}
               >
-                <ShieldCheck size={20} color="#FFFFFF" strokeWidth={2.5} />
+                <Icon size={17} color={color} strokeWidth={2.5} />
+                <span
+                  style={{
+                    fontSize: "18px",
+                    fontWeight: 700,
+                    color: "#F8FAFC",
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {text}
+                </span>
               </div>
-              <span style={{ fontSize: "23px", fontWeight: 700, color: "#FFFFFF" }}>
-                {brand.badge1Text}
-              </span>
-            </div>
+            ))}
+          </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <div
-                style={{
-                  width: "34px",
-                  height: "34px",
-                  borderRadius: "9999px",
-                  backgroundColor: "rgba(255,255,255,0.2)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <TrendingUp size={20} color="#FFFFFF" strokeWidth={2.5} />
-              </div>
-              <span style={{ fontSize: "23px", fontWeight: 700, color: "#FFFFFF" }}>
-                {brand.badge2Text}
-              </span>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <div
-                style={{
-                  width: "34px",
-                  height: "34px",
-                  borderRadius: "9999px",
-                  backgroundColor: "rgba(255,255,255,0.2)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Award size={20} color="#FFFFFF" strokeWidth={2.5} />
-              </div>
-              <span style={{ fontSize: "23px", fontWeight: 700, color: "#FFFFFF" }}>
-                {brand.badge3Text}
-              </span>
-            </div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "14px",
+              fontSize: "15px",
+              fontWeight: 600,
+              color: "#CBD5E1",
+              letterSpacing: "0.01em",
+            }}
+          >
+            <span>fb.com/akhipoultryfarm</span>
+            <span style={{ color: "#D7774A" }}>•</span>
+            <span>হটলাইন / হোয়াটসঅ্যাপ: +8801733919156</span>
           </div>
         </div>
       </div>

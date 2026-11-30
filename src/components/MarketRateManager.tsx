@@ -19,11 +19,16 @@ export interface MarketRateRow {
   rateDate: string;
   dateLabelBn: string;
   redEggPrice: string;
+  redEggRetailPrice: string;
   whiteEggPrice: string;
+  whiteEggRetailPrice: string;
   eggUnit: string;
   broilerPrice: string;
+  broilerRetailPrice: string;
   sonaliPrice: string;
+  sonaliRetailPrice: string;
   cockPrice: string;
+  cockRetailPrice: string;
   chickenUnit: string;
   marketLocation: string;
   note: string | null;
@@ -44,14 +49,29 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
     formatBengaliDate(new Date())
   );
   const [redEggPrice, setRedEggPrice] = useState(activeRate?.redEggPrice ?? "১১.৫০");
+  const [redEggRetailPrice, setRedEggRetailPrice] = useState(
+    activeRate?.redEggRetailPrice ?? "১২.৫০"
+  );
   const [whiteEggPrice, setWhiteEggPrice] = useState(activeRate?.whiteEggPrice ?? "১১.০০");
+  const [whiteEggRetailPrice, setWhiteEggRetailPrice] = useState(
+    activeRate?.whiteEggRetailPrice ?? "১২.০০"
+  );
   const [eggUnit, setEggUnit] = useState(activeRate?.eggUnit ?? "টাকা / পিস");
   const [broilerPrice, setBroilerPrice] = useState(activeRate?.broilerPrice ?? "১৭৫ - ১৮০");
+  const [broilerRetailPrice, setBroilerRetailPrice] = useState(
+    activeRate?.broilerRetailPrice ?? "১৯৫ - ২০০"
+  );
   const [sonaliPrice, setSonaliPrice] = useState(activeRate?.sonaliPrice ?? "২৯৫ - ৩১০");
+  const [sonaliRetailPrice, setSonaliRetailPrice] = useState(
+    activeRate?.sonaliRetailPrice ?? "৩২০ - ৩৩৫"
+  );
   const [cockPrice, setCockPrice] = useState(activeRate?.cockPrice ?? "২৬০ - ২৭৫");
+  const [cockRetailPrice, setCockRetailPrice] = useState(
+    activeRate?.cockRetailPrice ?? "২৮৫ - ৩০০"
+  );
   const [chickenUnit, setChickenUnit] = useState(activeRate?.chickenUnit ?? "টাকা / কেজি");
   const [marketLocation, setMarketLocation] = useState(
-    activeRate?.marketLocation ?? "তেজগাঁও, কাপ্তানবাজার ও গাজীপুর পাইকারি গড়"
+    activeRate?.marketLocation ?? "তেজগাঁও, কাপ্তানবাজার ও সারাদেশের গড়"
   );
   const [note, setNote] = useState(activeRate?.note ?? "");
 
@@ -66,11 +86,16 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
     setEditingIsActive(item.isActive);
     setDateLabelBn(item.dateLabelBn);
     setRedEggPrice(item.redEggPrice);
+    setRedEggRetailPrice(item.redEggRetailPrice);
     setWhiteEggPrice(item.whiteEggPrice);
+    setWhiteEggRetailPrice(item.whiteEggRetailPrice);
     setEggUnit(item.eggUnit);
     setBroilerPrice(item.broilerPrice);
+    setBroilerRetailPrice(item.broilerRetailPrice);
     setSonaliPrice(item.sonaliPrice);
+    setSonaliRetailPrice(item.sonaliRetailPrice);
     setCockPrice(item.cockPrice);
+    setCockRetailPrice(item.cockRetailPrice);
     setChickenUnit(item.chickenUnit);
     setMarketLocation(item.marketLocation);
     setNote(item.note ?? "");
@@ -83,14 +108,19 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
     setEditingIsActive(false);
     setDateLabelBn(formatBengaliDate(new Date()));
     setRedEggPrice(activeRate?.redEggPrice ?? "১১.৫০");
+    setRedEggRetailPrice(activeRate?.redEggRetailPrice ?? "১২.৫০");
     setWhiteEggPrice(activeRate?.whiteEggPrice ?? "১১.০০");
+    setWhiteEggRetailPrice(activeRate?.whiteEggRetailPrice ?? "১২.০০");
     setEggUnit(activeRate?.eggUnit ?? "টাকা / পিস");
     setBroilerPrice(activeRate?.broilerPrice ?? "১৭৫ - ১৮০");
+    setBroilerRetailPrice(activeRate?.broilerRetailPrice ?? "১৯৫ - ২০০");
     setSonaliPrice(activeRate?.sonaliPrice ?? "২৯৫ - ৩১০");
+    setSonaliRetailPrice(activeRate?.sonaliRetailPrice ?? "৩২০ - ৩৩৫");
     setCockPrice(activeRate?.cockPrice ?? "২৬০ - ২৭৫");
+    setCockRetailPrice(activeRate?.cockRetailPrice ?? "২৮৫ - ৩০০");
     setChickenUnit(activeRate?.chickenUnit ?? "টাকা / কেজি");
     setMarketLocation(
-      activeRate?.marketLocation ?? "তেজগাঁও, কাপ্তানবাজার ও গাজীপুর পাইকারি গড়"
+      activeRate?.marketLocation ?? "তেজগাঁও, কাপ্তানবাজার ও সারাদেশের গড়"
     );
     setNote(activeRate?.note ?? "");
     setErrorMsg(null);
@@ -113,11 +143,16 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         body: JSON.stringify({
           dateLabelBn,
           redEggPrice,
+          redEggRetailPrice,
           whiteEggPrice,
+          whiteEggRetailPrice,
           eggUnit,
           broilerPrice,
+          broilerRetailPrice,
           sonaliPrice,
+          sonaliRetailPrice,
           cockPrice,
+          cockRetailPrice,
           chickenUnit,
           marketLocation,
           note,
@@ -175,7 +210,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
             <h2 className="text-lg font-bold text-slate-900">
               {editingId
                 ? "সংরক্ষিত বাজারদর সংশোধন করুন"
-                : "আজকের পাইকারি বাজারদর আপডেট করুন"}
+                : "আজকের পাইকারি ও খুচরা বাজারদর আপডেট করুন"}
             </h2>
             <p className="text-xs text-slate-500">
               সংরক্ষণের সাথে সাথেই পোর্টালের টিকার ও ফটোকার্ড স্টুডিওতে আপডেট হবে।
@@ -261,47 +296,93 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         {/* Egg Prices */}
         <fieldset className="rounded-xl border border-orange-200 bg-orange-50/40 p-4">
           <legend className="px-2 text-xs font-bold text-orange-800">
-            ডিমের পাইকারি দর
+            ডিমের পাইকারি ও খুচরা দর
           </legend>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label
-                htmlFor="mr-red-egg"
-                className="mb-1 block text-xs font-bold text-slate-700"
-              >
-                লাল ডিম <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="mr-red-egg"
-                type="text"
-                required
-                value={redEggPrice}
-                onChange={(e) => setRedEggPrice(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold"
-              />
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-orange-200/80 bg-white/80 p-3">
+                <div className="mb-2 text-xs font-bold text-orange-800">লাল ডিম</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor="mr-red-egg"
+                      className="mb-1 block text-[11px] font-bold text-slate-700"
+                    >
+                      পাইকারি <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-red-egg"
+                      type="text"
+                      required
+                      value={redEggPrice}
+                      onChange={(e) => setRedEggPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="mr-red-egg-retail"
+                      className="mb-1 block text-[11px] font-bold text-emerald-800"
+                    >
+                      খুচরা <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-red-egg-retail"
+                      type="text"
+                      required
+                      value={redEggRetailPrice}
+                      onChange={(e) => setRedEggRetailPrice(e.target.value)}
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white/80 p-3">
+                <div className="mb-2 text-xs font-bold text-slate-800">সাদা ডিম</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor="mr-white-egg"
+                      className="mb-1 block text-[11px] font-bold text-slate-700"
+                    >
+                      পাইকারি <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-white-egg"
+                      type="text"
+                      required
+                      value={whiteEggPrice}
+                      onChange={(e) => setWhiteEggPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="mr-white-egg-retail"
+                      className="mb-1 block text-[11px] font-bold text-emerald-800"
+                    >
+                      খুচরা <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-white-egg-retail"
+                      type="text"
+                      required
+                      value={whiteEggRetailPrice}
+                      onChange={(e) => setWhiteEggRetailPrice(e.target.value)}
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-            <div>
-              <label
-                htmlFor="mr-white-egg"
-                className="mb-1 block text-xs font-bold text-slate-700"
-              >
-                সাদা ডিম <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="mr-white-egg"
-                type="text"
-                required
-                value={whiteEggPrice}
-                onChange={(e) => setWhiteEggPrice(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold"
-              />
-            </div>
-            <div>
+
+            <div className="max-w-xs">
               <label
                 htmlFor="mr-egg-unit"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                একক (Unit)
+                ডিমের একক (Unit)
               </label>
               <select
                 id="mr-egg-unit"
@@ -321,63 +402,131 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         {/* Poultry Prices */}
         <fieldset className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
           <legend className="px-2 text-xs font-bold text-emerald-900">
-            মুরগির পাইকারি দর
+            মুরগির পাইকারি ও খুচরা দর
           </legend>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <div>
-              <label
-                htmlFor="mr-broiler"
-                className="mb-1 block text-xs font-bold text-slate-700"
-              >
-                ব্রয়লার <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="mr-broiler"
-                type="text"
-                required
-                value={broilerPrice}
-                onChange={(e) => setBroilerPrice(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold"
-              />
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-emerald-200/80 bg-white/80 p-3">
+                <div className="mb-2 text-xs font-bold text-slate-800">ব্রয়লার</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor="mr-broiler"
+                      className="mb-1 block text-[11px] font-bold text-slate-700"
+                    >
+                      পাইকারি <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-broiler"
+                      type="text"
+                      required
+                      value={broilerPrice}
+                      onChange={(e) => setBroilerPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="mr-broiler-retail"
+                      className="mb-1 block text-[11px] font-bold text-emerald-800"
+                    >
+                      খুচরা <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-broiler-retail"
+                      type="text"
+                      required
+                      value={broilerRetailPrice}
+                      onChange={(e) => setBroilerRetailPrice(e.target.value)}
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2 py-2 text-sm font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-emerald-200/80 bg-white/80 p-3">
+                <div className="mb-2 text-xs font-bold text-slate-800">সোনালী</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor="mr-sonali"
+                      className="mb-1 block text-[11px] font-bold text-slate-700"
+                    >
+                      পাইকারি <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-sonali"
+                      type="text"
+                      required
+                      value={sonaliPrice}
+                      onChange={(e) => setSonaliPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="mr-sonali-retail"
+                      className="mb-1 block text-[11px] font-bold text-emerald-800"
+                    >
+                      খুচরা <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-sonali-retail"
+                      type="text"
+                      required
+                      value={sonaliRetailPrice}
+                      onChange={(e) => setSonaliRetailPrice(e.target.value)}
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2 py-2 text-sm font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-emerald-200/80 bg-white/80 p-3">
+                <div className="mb-2 text-xs font-bold text-slate-800">কক / ককরেল</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor="mr-cock"
+                      className="mb-1 block text-[11px] font-bold text-slate-700"
+                    >
+                      পাইকারি <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-cock"
+                      type="text"
+                      required
+                      value={cockPrice}
+                      onChange={(e) => setCockPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="mr-cock-retail"
+                      className="mb-1 block text-[11px] font-bold text-emerald-800"
+                    >
+                      খুচরা <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="mr-cock-retail"
+                      type="text"
+                      required
+                      value={cockRetailPrice}
+                      onChange={(e) => setCockRetailPrice(e.target.value)}
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2 py-2 text-sm font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-            <div>
-              <label
-                htmlFor="mr-sonali"
-                className="mb-1 block text-xs font-bold text-slate-700"
-              >
-                সোনালী <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="mr-sonali"
-                type="text"
-                required
-                value={sonaliPrice}
-                onChange={(e) => setSonaliPrice(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="mr-cock"
-                className="mb-1 block text-xs font-bold text-slate-700"
-              >
-                কক / ককরেল <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="mr-cock"
-                type="text"
-                required
-                value={cockPrice}
-                onChange={(e) => setCockPrice(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold"
-              />
-            </div>
-            <div>
+
+            <div className="max-w-xs">
               <label
                 htmlFor="mr-chicken-unit"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                একক
+                মুরগির একক
               </label>
               <input
                 id="mr-chicken-unit"
@@ -512,12 +661,12 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                   </div>
                 </div>
 
-                <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-slate-700 tabular-nums-bn">
-                  <div>লাল ডিম: ৳{item.redEggPrice}</div>
-                  <div>সাদা ডিম: ৳{item.whiteEggPrice}</div>
-                  <div>ব্রয়লার: ৳{item.broilerPrice}</div>
-                  <div>সোনালী: ৳{item.sonaliPrice}</div>
-                  <div>কক: ৳{item.cockPrice}</div>
+                <div className="mt-1.5 grid grid-cols-1 gap-1 text-slate-700 tabular-nums-bn sm:grid-cols-2">
+                  <div>লাল ডিম: ৳{item.redEggPrice} (খুচরা ৳{item.redEggRetailPrice})</div>
+                  <div>সাদা ডিম: ৳{item.whiteEggPrice} (খুচরা ৳{item.whiteEggRetailPrice})</div>
+                  <div>ব্রয়লার: ৳{item.broilerPrice} (খুচরা ৳{item.broilerRetailPrice})</div>
+                  <div>সোনালী: ৳{item.sonaliPrice} (খুচরা ৳{item.sonaliRetailPrice})</div>
+                  <div>কক: ৳{item.cockPrice} (খুচরা ৳{item.cockRetailPrice})</div>
                 </div>
               </div>
             ))

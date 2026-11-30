@@ -181,17 +181,17 @@ export default async function HomePage() {
           {/* Daily Market Rate Board Widget */}
           <aside
             id="market-board"
-            aria-label="আজকের পাইকারি বাজারদর বোর্ড"
+            aria-label="আজকের পাইকারি ও খুচরা বাজারদর বোর্ড"
             className="flex flex-col overflow-hidden rounded-3xl border border-emerald-900/15 bg-white shadow-sm lg:col-span-4"
           >
             <div className="bg-[#065F46] px-5 py-4 text-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-orange-400" aria-hidden="true" />
-                  <h2 className="text-lg font-bold">আজকের বাজারদর</h2>
+                  <h2 className="editorial-heading text-lg font-bold">আজকের বাজারদর</h2>
                 </div>
                 <span className="rounded-full bg-orange-600 px-2.5 py-0.5 text-[11px] font-bold">
-                  পাইকারি গড়
+                  পাইকারি ও খুচরা
                 </span>
               </div>
               {marketRate && (
@@ -211,22 +211,43 @@ export default async function HomePage() {
                       <span>({marketRate.eggUnit})</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-3">
-                        <div className="text-xs font-bold text-slate-700">
-                          লাল ডিম
+                      {[
+                        {
+                          label: "লাল ডিম",
+                          wholesale: marketRate.redEggPrice,
+                          retail: marketRate.redEggRetailPrice,
+                          cardClass: "border-orange-200 bg-orange-50/70",
+                          priceClass: "text-orange-700",
+                        },
+                        {
+                          label: "সাদা ডিম",
+                          wholesale: marketRate.whiteEggPrice,
+                          retail: marketRate.whiteEggRetailPrice,
+                          cardClass: "border-slate-200 bg-slate-50",
+                          priceClass: "text-slate-900",
+                        },
+                      ].map((egg) => (
+                        <div
+                          key={egg.label}
+                          className={`rounded-2xl border p-3 ${egg.cardClass}`}
+                        >
+                          <div className="text-xs font-bold text-slate-700">
+                            {egg.label}
+                          </div>
+                          <div className={`mt-1 text-lg font-bold tabular-nums-bn ${egg.priceClass}`}>
+                            <span className="block text-[10px] font-semibold text-slate-500">
+                              পাইকারি
+                            </span>
+                            ৳ {egg.wholesale}
+                          </div>
+                          <div className="mt-1.5 border-t border-slate-200/80 pt-1 text-sm font-bold text-emerald-800 tabular-nums-bn">
+                            <span className="text-[10px] font-semibold text-slate-500">
+                              খুচরা:{" "}
+                            </span>
+                            ৳ {egg.retail}
+                          </div>
                         </div>
-                        <div className="mt-0.5 text-xl font-bold text-orange-700 tabular-nums-bn">
-                          ৳ {marketRate.redEggPrice}
-                        </div>
-                      </div>
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                        <div className="text-xs font-bold text-slate-700">
-                          সাদা ডিম
-                        </div>
-                        <div className="mt-0.5 text-xl font-bold text-slate-900 tabular-nums-bn">
-                          ৳ {marketRate.whiteEggPrice}
-                        </div>
-                      </div>
+                      ))}
                     </div>
                   </div>
 
@@ -237,30 +258,49 @@ export default async function HomePage() {
                       <span>({marketRate.chickenUnit})</span>
                     </div>
                     <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70">
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <span className="text-sm font-bold text-slate-800">
-                          ব্রয়লার মুরগি
-                        </span>
-                        <span className="text-base font-bold text-emerald-800 tabular-nums-bn">
-                          ৳ {marketRate.broilerPrice}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <span className="text-sm font-bold text-slate-800">
-                          সোনালী মুরগি
-                        </span>
-                        <span className="text-base font-bold text-orange-700 tabular-nums-bn">
-                          ৳ {marketRate.sonaliPrice}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <span className="text-sm font-bold text-slate-800">
-                          কক / ককরেল
-                        </span>
-                        <span className="text-base font-bold text-slate-900 tabular-nums-bn">
-                          ৳ {marketRate.cockPrice}
-                        </span>
-                      </div>
+                      {[
+                        {
+                          label: "ব্রয়লার মুরগি",
+                          wholesale: marketRate.broilerPrice,
+                          retail: marketRate.broilerRetailPrice,
+                          wholesaleClass: "text-emerald-800",
+                        },
+                        {
+                          label: "সোনালী মুরগি",
+                          wholesale: marketRate.sonaliPrice,
+                          retail: marketRate.sonaliRetailPrice,
+                          wholesaleClass: "text-orange-700",
+                        },
+                        {
+                          label: "কক / ককরেল",
+                          wholesale: marketRate.cockPrice,
+                          retail: marketRate.cockRetailPrice,
+                          wholesaleClass: "text-slate-900",
+                        },
+                      ].map((bird) => (
+                        <div
+                          key={bird.label}
+                          className="flex items-center justify-between gap-2 px-4 py-2.5"
+                        >
+                          <span className="text-sm font-bold text-slate-800">
+                            {bird.label}
+                          </span>
+                          <div className="text-right tabular-nums-bn">
+                            <div className={`text-sm font-bold ${bird.wholesaleClass}`}>
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                পাইকারি:{" "}
+                              </span>
+                              ৳ {bird.wholesale}
+                            </div>
+                            <div className="text-xs font-bold text-slate-700">
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                খুচরা:{" "}
+                              </span>
+                              ৳ {bird.retail}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
 

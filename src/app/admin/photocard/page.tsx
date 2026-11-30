@@ -52,13 +52,18 @@ export default async function PhotocardStudioPage({
   const initialMarketData = {
     dateLabelBn: marketRate?.dateLabelBn || formatBengaliDate(new Date()),
     marketLocation:
-      marketRate?.marketLocation || "ঢাকা ও সারাদেশের পাইকারি গড়",
+      marketRate?.marketLocation || "তেজগাঁও, কাপ্তানবাজার ও সারাদেশের গড়",
     redEggPrice: marketRate?.redEggPrice || "১১.৫০",
+    redEggRetailPrice: marketRate?.redEggRetailPrice || "১২.৫০",
     whiteEggPrice: marketRate?.whiteEggPrice || "১১.০০",
+    whiteEggRetailPrice: marketRate?.whiteEggRetailPrice || "১২.০০",
     eggUnit: marketRate?.eggUnit || "টাকা / পিস",
     broilerPrice: marketRate?.broilerPrice || "১৭৫ - ১৮০",
+    broilerRetailPrice: marketRate?.broilerRetailPrice || "১৯৫ - ২০০",
     sonaliPrice: marketRate?.sonaliPrice || "২৯৫ - ৩১০",
+    sonaliRetailPrice: marketRate?.sonaliRetailPrice || "৩২০ - ৩৩৫",
     cockPrice: marketRate?.cockPrice || "২৬০ - ২৭৫",
+    cockRetailPrice: marketRate?.cockRetailPrice || "২৮৫ - ৩০০",
     chickenUnit: marketRate?.chickenUnit || "টাকা / কেজি",
     note: marketRate?.note || "",
   };
