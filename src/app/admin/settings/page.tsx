@@ -1,7 +1,9 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getVerifiedAdminSession } from "@/lib/auth";
+import { hasLocalPasswordHash } from "@/lib/auth-shared";
 import { getStudioSettings } from "@/lib/data";
+import { prisma } from "@/lib/prisma";
 import { AdminNav } from "@/components/AdminNav";
 import { StudioSettingsForm } from "@/components/StudioSettingsForm";
 import { ChangePasswordCard } from "@/components/ChangePasswordCard";
@@ -14,7 +16,14 @@ export default async function AdminSettingsPage() {
     redirect("/admin/login");
   }
 
-  const settings = await getStudioSettings();
+  const [settings, adminUser] = await Promise.all([
+    getStudioSettings(),
+    prisma.adminUser.findUnique({
+      where: { id: session.sub },
+      select: { passwordHash: true },
+    }),
+  ]);
+  const hasLocalPassword = hasLocalPasswordHash(adminUser?.passwordHash);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120]">
@@ -45,7 +54,10 @@ export default async function AdminSettingsPage() {
           }}
         />
 
-        <ChangePasswordCard />
+        <ChangePasswordCard
+          hasLocalPassword={hasLocalPassword}
+          adminEmail={session.email}
+        />
       </main>
     </div>
   );

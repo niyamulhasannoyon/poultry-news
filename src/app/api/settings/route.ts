@@ -7,8 +7,16 @@ import { CACHE_TAGS, getStudioSettings } from "@/lib/data";
 import { updateSettingsSchema } from "@/lib/validations";
 
 export async function GET() {
-  const settings = await getStudioSettings();
-  return NextResponse.json({ settings });
+  try {
+    const settings = await getStudioSettings();
+    return NextResponse.json({ settings });
+  } catch (error) {
+    console.error("Fetch settings error:", error);
+    return NextResponse.json(
+      { error: "সেটিংস লোড করা যায়নি।" },
+      { status: 503 }
+    );
+  }
 }
 
 export async function PUT(request: NextRequest) {

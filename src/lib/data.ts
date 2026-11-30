@@ -3,6 +3,23 @@ import { prisma } from "@/lib/prisma";
 import { ArticleCategory, type Prisma } from "@prisma/client";
 import { CATEGORIES } from "@/lib/categories";
 
+export const DEFAULT_STUDIO_SETTINGS = {
+  id: "default",
+  brandName: "আখি পোল্ট্রি ফার্ম",
+  brandTagline: "পোল্ট্রি সংবাদ ও দৈনিক বাজারদর",
+  badge1Text: "বিশ্বস্ত তথ্য",
+  badge2Text: "সঠিক বিশ্লেষণ",
+  badge3Text: "খামারির সাফল্য",
+  defaultPillText: "বিস্তারিত কমেন্টে",
+  promoTitle: "আখি পোল্ট্রি ফার্ম — মানসম্মত বাচ্চা, ফিড ও খামারি সেবা",
+  promoDescription:
+    "একদিনের সুস্থ ব্রয়লার ও সোনালী বাচ্চা, বিশ্বস্ত ফিড পরামর্শ এবং দৈনিক পাইকারি ডিম ও মুরগি সরবরাহে আখি পোল্ট্রি ফার্ম আপনার নির্ভরযোগ্য সহযোগী।",
+  contactPhone: "+8801733919156",
+  contactWhatsapp: "8801733919156",
+  contactLocation: "জলমাছমারি, শিবগঞ্জ, চাঁপাই নবাবগঞ্জ, 6340",
+  updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+} as const;
+
 export const CACHE_TAGS = {
   articles: "articles",
   marketRates: "market-rates",
@@ -151,24 +168,41 @@ export async function getPaginatedPublishedArticles(options: {
   const safePageSize =
     Number.isFinite(pageSize) && pageSize > 0 ? Math.min(Math.floor(pageSize), 50) : 12;
 
-  if (!query) {
-    const cached = await getCachedPaginatedCategoryArticlesRaw(
-      category ?? "ALL",
-      safePage,
-      safePageSize
-    );
+  try {
+    if (!query) {
+      const cached = await getCachedPaginatedCategoryArticlesRaw(
+        category ?? "ALL",
+        safePage,
+        safePageSize
+      );
+      return {
+        ...cached,
+        articles: cached.articles.map(hydrateArticleSummary),
+        unavailable: false,
+      };
+    }
+
+    const res = await queryPaginatedPublishedArticles({
+      category,
+      query,
+      page: safePage,
+      pageSize: safePageSize,
+    });
     return {
-      ...cached,
-      articles: cached.articles.map(hydrateArticleSummary),
+      ...res,
+      unavailable: false,
+    };
+  } catch (error) {
+    console.error("Failed to load paginated articles:", error);
+    return {
+      articles: [] as PublicArticleSummaryItem[],
+      total: 0,
+      page: safePage,
+      pageSize: safePageSize,
+      totalPages: 1,
+      unavailable: true,
     };
   }
-
-  return queryPaginatedPublishedArticles({
-    category,
-    query,
-    page: safePage,
-    pageSize: safePageSize,
-  });
 }
 
 const getCachedHomepageArticlesRaw = unstable_cache(
@@ -212,15 +246,29 @@ const getCachedHomepageArticlesRaw = unstable_cache(
 );
 
 export async function getHomepageArticles() {
-  const cached = await getCachedHomepageArticlesRaw();
-  return {
-    heroArticle: cached.heroArticle ? hydrateArticleSummary(cached.heroArticle) : null,
-    latestArticles: cached.latestArticles.map(hydrateArticleSummary),
-    byCategory: cached.byCategory.map((entry) => ({
-      category: entry.category,
-      articles: entry.articles.map(hydrateArticleSummary),
-    })),
-  };
+  try {
+    const cached = await getCachedHomepageArticlesRaw();
+    return {
+      heroArticle: cached.heroArticle ? hydrateArticleSummary(cached.heroArticle) : null,
+      latestArticles: cached.latestArticles.map(hydrateArticleSummary),
+      byCategory: cached.byCategory.map((entry) => ({
+        category: entry.category,
+        articles: entry.articles.map(hydrateArticleSummary),
+      })),
+      unavailable: false,
+    };
+  } catch (error) {
+    console.error("Failed to load homepage articles:", error);
+    return {
+      heroArticle: null as PublicArticleSummaryItem | null,
+      latestArticles: [] as PublicArticleSummaryItem[],
+      byCategory: [] as Array<{
+        category: (typeof CATEGORIES)[number];
+        articles: PublicArticleSummaryItem[];
+      }>,
+      unavailable: true,
+    };
+  }
 }
 
 const getCachedPublishedArticleBySlugRaw = unstable_cache(
@@ -305,8 +353,13 @@ export async function getRelatedArticles(
   category: ArticleCategory,
   limit = 3
 ) {
-  const cached = await getCachedRelatedArticlesRaw(currentId, category, limit);
-  return cached.map(hydrateArticleSummary);
+  try {
+    const cached = await getCachedRelatedArticlesRaw(currentId, category, limit);
+    return cached.map(hydrateArticleSummary);
+  } catch (error) {
+    console.error("Failed to load related articles:", error);
+    return [];
+  }
 }
 
 const getCachedActiveMarketRateRaw = unstable_cache(
@@ -326,15 +379,20 @@ const getCachedActiveMarketRateRaw = unstable_cache(
 );
 
 export async function getActiveMarketRate() {
-  const cached = await getCachedActiveMarketRateRaw();
-  if (!cached) return null;
+  try {
+    const cached = await getCachedActiveMarketRateRaw();
+    if (!cached) return null;
 
-  return {
-    ...cached,
-    rateDate: toDate(cached.rateDate),
-    createdAt: toDate(cached.createdAt),
-    updatedAt: toDate(cached.updatedAt),
-  };
+    return {
+      ...cached,
+      rateDate: toDate(cached.rateDate),
+      createdAt: toDate(cached.createdAt),
+      updatedAt: toDate(cached.updatedAt),
+    };
+  } catch (error) {
+    console.error("Failed to load active market rate:", error);
+    return null;
+  }
 }
 
 const getCachedRecentMarketRatesRaw = unstable_cache(
@@ -349,21 +407,24 @@ const getCachedRecentMarketRatesRaw = unstable_cache(
 );
 
 export async function getRecentMarketRates(limit = 10) {
-  const cached = await getCachedRecentMarketRatesRaw(limit);
-  return cached.map((item) => ({
-    ...item,
-    rateDate: toDate(item.rateDate),
-    createdAt: toDate(item.createdAt),
-    updatedAt: toDate(item.updatedAt),
-  }));
+  try {
+    const cached = await getCachedRecentMarketRatesRaw(limit);
+    return cached.map((item) => ({
+      ...item,
+      rateDate: toDate(item.rateDate),
+      createdAt: toDate(item.createdAt),
+      updatedAt: toDate(item.updatedAt),
+    }));
+  } catch (error) {
+    console.error("Failed to load recent market rates:", error);
+    return [];
+  }
 }
 
 const getCachedStudioSettingsRaw = unstable_cache(
   async () => {
-    return prisma.studioSettings.upsert({
+    return prisma.studioSettings.findUnique({
       where: { id: "default" },
-      update: {},
-      create: { id: "default" },
     });
   },
   ["studio-settings"],
@@ -371,9 +432,17 @@ const getCachedStudioSettingsRaw = unstable_cache(
 );
 
 export async function getStudioSettings() {
-  const cached = await getCachedStudioSettingsRaw();
-  return {
-    ...cached,
-    updatedAt: toDate(cached.updatedAt),
-  };
+  try {
+    const cached = await getCachedStudioSettingsRaw();
+    if (!cached) {
+      return { ...DEFAULT_STUDIO_SETTINGS };
+    }
+    return {
+      ...cached,
+      updatedAt: toDate(cached.updatedAt),
+    };
+  } catch (error) {
+    console.error("Failed to load studio settings, using defaults:", error);
+    return { ...DEFAULT_STUDIO_SETTINGS };
+  }
 }

@@ -54,29 +54,52 @@ async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<s
 }
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
-  const scope = searchParams.get("scope");
-  const pageParam = Number.parseInt(searchParams.get("page") || "1", 10);
-  const limitParam = Number.parseInt(searchParams.get("limit") || "20", 10);
-  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-  const take =
-    Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, 50) : 20;
-  const skip = (page - 1) * take;
+  try {
+    const { searchParams } = request.nextUrl;
+    const scope = searchParams.get("scope");
+    const pageParam = Number.parseInt(searchParams.get("page") || "1", 10);
+    const limitParam = Number.parseInt(searchParams.get("limit") || "20", 10);
+    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+    const take =
+      Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, 50) : 20;
+    const skip = (page - 1) * take;
 
-  if (scope === "all") {
-    const session = await getVerifiedAdminSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (scope === "all") {
+      const session = await getVerifiedAdminSessionFromRequest(request);
+      if (!session) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const [articles, total] = await Promise.all([
+        prisma.article.findMany({
+          orderBy: [{ createdAt: "desc" }],
+          select: ARTICLE_LIST_SELECT,
+          skip,
+          take,
+        }),
+        prisma.article.count(),
+      ]);
+      return NextResponse.json({
+        articles,
+        pagination: {
+          page,
+          limit: take,
+          total,
+          totalPages: Math.max(1, Math.ceil(total / take)),
+        },
+      });
     }
+
     const [articles, total] = await Promise.all([
       prisma.article.findMany({
-        orderBy: [{ createdAt: "desc" }],
+        where: { published: true },
+        orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
         select: ARTICLE_LIST_SELECT,
         skip,
         take,
       }),
-      prisma.article.count(),
+      prisma.article.count({ where: { published: true } }),
     ]);
+
     return NextResponse.json({
       articles,
       pagination: {
@@ -86,28 +109,13 @@ export async function GET(request: NextRequest) {
         totalPages: Math.max(1, Math.ceil(total / take)),
       },
     });
+  } catch (error) {
+    console.error("List articles error:", error);
+    return NextResponse.json(
+      { error: "সংবাদ তালিকা লোড করা যায়নি।" },
+      { status: 503 }
+    );
   }
-
-  const [articles, total] = await Promise.all([
-    prisma.article.findMany({
-      where: { published: true },
-      orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
-      select: ARTICLE_LIST_SELECT,
-      skip,
-      take,
-    }),
-    prisma.article.count({ where: { published: true } }),
-  ]);
-
-  return NextResponse.json({
-    articles,
-    pagination: {
-      page,
-      limit: take,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / take)),
-    },
-  });
 }
 
 export async function POST(request: NextRequest) {

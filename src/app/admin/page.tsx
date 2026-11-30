@@ -1,9 +1,10 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PlusCircle, TrendingUp, Image as ImageIcon } from "lucide-react";
+import { PlusCircle, TrendingUp, Image as ImageIcon, BarChart3 } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { getVerifiedAdminSession } from "@/lib/auth";
+import { getDhakaStartOfTodayUtc } from "@/lib/analytics-data";
 import { prisma } from "@/lib/prisma";
 import { getActiveMarketRate } from "@/lib/data";
 import { getSiteUrl } from "@/lib/site";
@@ -55,12 +56,17 @@ export default async function AdminDashboardPage({
       : {}),
   };
 
-  const [totalCount, publishedCount, filteredCount, activeRate] = await Promise.all([
-    prisma.article.count(),
-    prisma.article.count({ where: { published: true } }),
-    prisma.article.count({ where: listWhere }),
-    getActiveMarketRate(),
-  ]);
+  const todayStart = getDhakaStartOfTodayUtc();
+
+  const [totalCount, publishedCount, filteredCount, activeRate, todayVisitsCount, totalVisitsCount] =
+    await Promise.all([
+      prisma.article.count(),
+      prisma.article.count({ where: { published: true } }),
+      prisma.article.count({ where: listWhere }),
+      getActiveMarketRate(),
+      prisma.pageVisit.count({ where: { visitedAt: { gte: todayStart } } }),
+      prisma.pageVisit.count(),
+    ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredCount / ADMIN_PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
@@ -119,6 +125,13 @@ export default async function AdminDashboardPage({
               <span>বাজারদর আপডেট</span>
             </Link>
             <Link
+              href="/admin/analytics"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              <BarChart3 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              <span>ভিজিটর বিশ্লেষণ</span>
+            </Link>
+            <Link
               href="/admin/photocard"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
@@ -136,7 +149,7 @@ export default async function AdminDashboardPage({
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="text-xs font-bold text-slate-500 dark:text-slate-400">মোট সংবাদ</div>
             <div className="mt-1 text-3xl font-bold text-slate-900 tabular-nums-bn dark:text-slate-100">
@@ -158,14 +171,32 @@ export default async function AdminDashboardPage({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 shadow-xs dark:border-orange-800/60 dark:bg-orange-950/40">
-            <div className="text-xs font-bold text-orange-900 dark:text-orange-200">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
               আজকের ব্রয়লার / লাল ডিম
             </div>
-            <div className="mt-1 text-lg font-bold text-orange-700 tabular-nums-bn dark:text-orange-300">
+            <div className="mt-1 text-base font-bold text-emerald-800 tabular-nums-bn dark:text-emerald-300">
               {activeRate
                 ? `৳${activeRate.broilerPrice} | ডিম ৳${activeRate.redEggPrice}`
                 : "তথ্য নেই"}
+            </div>
+          </div>
+
+          <div className="col-span-2 rounded-2xl border border-orange-200 bg-orange-50/70 p-4 shadow-xs dark:border-orange-800/60 dark:bg-orange-950/40 lg:col-span-1">
+            <div className="flex items-center justify-between text-xs font-bold text-orange-900 dark:text-orange-200">
+              <span>আজকের ভিজিট / মোট</span>
+              <Link
+                href="/admin/analytics"
+                className="underline hover:text-orange-700 dark:hover:text-orange-300"
+              >
+                বিস্তারিত →
+              </Link>
+            </div>
+            <div className="mt-1 text-2xl font-bold text-orange-700 tabular-nums-bn dark:text-orange-300">
+              {toBengaliNumber(todayVisitsCount)}{" "}
+              <span className="text-sm font-semibold text-orange-900/75 dark:text-orange-200/75">
+                / {toBengaliNumber(totalVisitsCount)}
+              </span>
             </div>
           </div>
         </div>

@@ -98,13 +98,15 @@ export default async function SearchPage({
         {paginated.articles.length === 0 ? (
           <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
             <p className="text-base font-semibold text-slate-600 dark:text-slate-300">
-              দুঃখিত, এই বিষয়ে কোনো সংবাদ পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজে দেখুন।
+              {paginated.unavailable
+                ? "অনুসন্ধান সেবা সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।"
+                : "দুঃখিত, এই বিষয়ে কোনো সংবাদ পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজে দেখুন।"}
             </p>
             <Link
               href="/"
               className="mt-4 inline-block rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600"
             >
-              সব সংবাদ দেখুন
+              {paginated.unavailable ? "প্রচ্ছদে ফিরে যান" : "সব সংবাদ দেখুন"}
             </Link>
           </div>
         ) : (

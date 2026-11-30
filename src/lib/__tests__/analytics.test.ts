@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import {
+  classifyReferrer,
+  extractArticleSlugFromPath,
+  getHumanPathLabel,
+  isBotUserAgent,
+  maskIpAddress,
+  parseUserAgent,
+} from "@/lib/analytics";
+import { trackVisitSchema } from "@/lib/validations";
+
+describe("visitor analytics helpers", () => {
+  it("parses mobile, tablet, and desktop user agents accurately", () => {
+    expect(
+      parseUserAgent(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+      )
+    ).toEqual({
+      deviceType: "mobile",
+      browser: "Chrome",
+      os: "Android",
+    });
+
+    expect(
+      parseUserAgent(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
+      )
+    ).toEqual({
+      deviceType: "mobile",
+      browser: "Safari",
+      os: "iOS",
+    });
+
+    expect(
+      parseUserAgent(
+        "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
+      )
+    ).toEqual({
+      deviceType: "tablet",
+      browser: "Safari",
+      os: "iOS",
+    });
+
+    expect(
+      parseUserAgent(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36 Edg/125.0.0.0"
+      )
+    ).toEqual({
+      deviceType: "desktop",
+      browser: "Edge",
+      os: "Windows",
+    });
+
+    expect(
+      parseUserAgent(
+        "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 [FBAN/FB4A;FBAV/440.0.0;]"
+      )
+    ).toEqual({
+      deviceType: "mobile",
+      browser: "Facebook App",
+      os: "Android",
+    });
+  });
+
+  it("detects crawler bots while allowing real browsers", () => {
+    expect(
+      isBotUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
+    ).toBe(true);
+    expect(isBotUserAgent("facebookexternalhit/1.1")).toBe(true);
+    expect(
+      isBotUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36")
+    ).toBe(false);
+  });
+
+  it("masks IPv4, IPv6, and localhost addresses safely", () => {
+    expect(maskIpAddress("103.112.45.78")).toBe("103.112.x.78");
+    expect(maskIpAddress("::ffff:103.112.45.78")).toBe("103.112.x.78");
+    expect(maskIpAddress("127.0.0.1")).toBe("Localhost");
+    expect(maskIpAddress("::1")).toBe("Localhost");
+    expect(maskIpAddress("2400:cb00:2048:1::6814:155")).toBe("2400:cb00:••••:155");
+    expect(maskIpAddress("unknown")).toBeNull();
+  });
+
+  it("classifies traffic sources from referrers, UTM params, and fbclid", () => {
+    expect(
+      classifyReferrer({
+        referrerUrl: "",
+        currentHost: "akhipoultry.com",
+      }).referrerSource
+    ).toBe("Direct");
+
+    expect(
+      classifyReferrer({
+        referrerUrl: "https://l.facebook.com/",
+        currentHost: "akhipoultry.com",
+      }).referrerSource
+    ).toBe("Facebook");
+
+    expect(
+      classifyReferrer({
+        referrerUrl: null,
+        currentHost: "akhipoultry.com",
+        hasFbclid: true,
+      }).referrerSource
+    ).toBe("Facebook");
+
+    expect(
+      classifyReferrer({
+        referrerUrl: "https://www.google.com/search?q=broiler+rate",
+        currentHost: "akhipoultry.com",
+      }).referrerSource
+    ).toBe("Google");
+
+    expect(
+      classifyReferrer({
+        referrerUrl: "https://akhipoultry.com/category/poultry-news",
+        currentHost: "akhipoultry.com",
+      }).referrerSource
+    ).toBe("Internal");
+  });
+
+  it("extracts article slugs and human-readable path labels", () => {
+    expect(extractArticleSlugFromPath("/news/winter-broiler-feed")).toBe(
+      "winter-broiler-feed"
+    );
+    expect(extractArticleSlugFromPath("/category/market-rate")).toBeNull();
+
+    expect(getHumanPathLabel("/")).toBe("প্রচ্ছদ (হোমপেজ)");
+    expect(getHumanPathLabel("/category/market-rate")).toBe("বাজার দর");
+    expect(
+      getHumanPathLabel("/news/test-slug", { "test-slug": "পোল্ট্রি সংবাদ শিরোনাম" })
+    ).toBe("পোল্ট্রি সংবাদ শিরোনাম");
+  });
+
+  it("validates trackVisitSchema payloads and rejects unsafe paths", () => {
+    expect(
+      trackVisitSchema.safeParse({
+        path: "/news/winter-broiler-feed",
+        visitorId: "v_1234567890abcdef",
+        sessionId: "s_1234567890abcdef",
+        screenSize: "390x844",
+      }).success
+    ).toBe(true);
+
+    expect(
+      trackVisitSchema.safeParse({
+        path: "//evil.com",
+        visitorId: "v_1234567890abcdef",
+        sessionId: "s_1234567890abcdef",
+      }).success
+    ).toBe(false);
+
+    expect(
+      trackVisitSchema.safeParse({
+        path: "/",
+        visitorId: "bad id with spaces!",
+        sessionId: "s_1234",
+      }).success
+    ).toBe(false);
+  });
+});

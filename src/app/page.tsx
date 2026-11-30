@@ -37,7 +37,7 @@ import { FacebookIcon } from "@/components/FacebookIcon";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ heroArticle, latestArticles, byCategory }, marketRate, settings] =
+  const [{ heroArticle, latestArticles, byCategory, unavailable }, marketRate, settings] =
     await Promise.all([
       getHomepageArticles(),
       getActiveMarketRate(),
@@ -168,6 +168,21 @@ export default async function HomePage() {
                   </div>
                 </div>
               </article>
+            ) : unavailable ? (
+              <div className="flex h-full flex-col items-center justify-center rounded-3xl border border-amber-200 bg-amber-50/70 p-10 text-center dark:border-amber-800/60 dark:bg-amber-950/30">
+                <h1 className="editorial-heading text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
+                  সংবাদ তথ্য সাময়িকভাবে লোড করা যাচ্ছে না
+                </h1>
+                <p className="font-body mt-2 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  সার্ভার বা ডেটাবেস সংযোগে সাময়িক সমস্যার কারণে প্রতিবেদনগুলো দেখানো যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর পৃষ্ঠাটি রিলোড করুন।
+                </p>
+                <Link
+                  href="/"
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-700"
+                >
+                  পুনরায় লোড করুন
+                </Link>
+              </div>
             ) : (
               <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                 এখনো কোনো সংবাদ প্রকাশিত হয়নি।

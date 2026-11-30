@@ -271,3 +271,48 @@ export const updateSettingsSchema = z.object({
   contactWhatsapp: z.string().trim().min(1).max(40).optional(),
   contactLocation: z.string().trim().min(1).max(140).optional(),
 });
+
+const optionalAnalyticsStr = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .nullable()
+    .transform((val) => {
+      if (!val) return null;
+      return val;
+    });
+
+export const trackVisitSchema = z.object({
+  path: z
+    .string()
+    .trim()
+    .min(1)
+    .max(400)
+    .refine((val) => val.startsWith("/") && !val.startsWith("//"), {
+      message: "Invalid path",
+    }),
+  pageTitle: optionalAnalyticsStr(220),
+  referrerUrl: optionalAnalyticsStr(600),
+  utmSource: optionalAnalyticsStr(100),
+  utmMedium: optionalAnalyticsStr(100),
+  utmCampaign: optionalAnalyticsStr(120),
+  hasFbclid: z.boolean().optional().default(false),
+  visitorId: z
+    .string()
+    .trim()
+    .min(4)
+    .max(80)
+    .regex(/^[a-zA-Z0-9_-]+$/),
+  sessionId: z
+    .string()
+    .trim()
+    .min(4)
+    .max(80)
+    .regex(/^[a-zA-Z0-9_-]+$/),
+  screenSize: optionalAnalyticsStr(32),
+  viewportSize: optionalAnalyticsStr(32),
+  language: optionalAnalyticsStr(32),
+  timezone: optionalAnalyticsStr(64),
+});

@@ -6,6 +6,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/csrf";
+import { hasLocalPasswordHash } from "@/lib/auth-shared";
 import { loginSchema } from "@/lib/validations";
 import {
   checkRateLimit,
@@ -69,12 +70,13 @@ export async function POST(request: NextRequest) {
       where: { email },
     });
 
+    const hasLocalPassword = hasLocalPasswordHash(admin?.passwordHash);
     const valid = await verifyPassword(
       password,
-      admin?.passwordHash ?? DUMMY_BCRYPT_HASH
+      hasLocalPassword ? admin!.passwordHash : DUMMY_BCRYPT_HASH
     );
 
-    if (!admin || !valid) {
+    if (!admin || !hasLocalPassword || !valid) {
       await Promise.all([
         recordRateLimitAttempt(ipEmailKey, MAX_ATTEMPTS_PER_IP_EMAIL, WINDOW_SECONDS),
         recordRateLimitAttempt(ipKey, MAX_ATTEMPTS_PER_IP, WINDOW_SECONDS),

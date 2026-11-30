@@ -2,6 +2,8 @@ import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
+import { getGoogleAuthErrorMessage } from "@/lib/auth-shared";
+import { isGoogleAuthEnabled } from "@/lib/google-auth";
 import { AkhiLogo } from "@/components/AkhiLogo";
 import { AdminLoginForm } from "@/components/AdminLoginForm";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -11,14 +13,16 @@ export const dynamic = "force-dynamic";
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string }>;
+  searchParams: Promise<{ redirect?: string; error?: string }>;
 }) {
   const session = await getAdminSession();
   if (session) {
     redirect("/admin");
   }
 
-  const { redirect: redirectTo } = await searchParams;
+  const { redirect: redirectTo, error: errorCode } = await searchParams;
+  const initialError = getGoogleAuthErrorMessage(errorCode);
+  const googleAuthEnabled = isGoogleAuthEnabled();
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 px-4 py-10">
@@ -42,7 +46,11 @@ export default async function AdminLoginPage({
         </div>
 
         <div className="p-7">
-          <AdminLoginForm redirectTo={redirectTo} />
+          <AdminLoginForm
+            redirectTo={redirectTo}
+            initialError={initialError}
+            googleAuthEnabled={googleAuthEnabled}
+          />
 
           <div className="mt-6 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
             <Link

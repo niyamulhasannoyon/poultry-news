@@ -32,7 +32,12 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  let article: Awaited<ReturnType<typeof getArticleBySlug>> = null;
+  try {
+    article = await getArticleBySlug(slug);
+  } catch (error) {
+    console.error("Failed to generate article metadata:", error);
+  }
   if (!article) {
     return {
       title: "সংবাদ পাওয়া যায়নি",

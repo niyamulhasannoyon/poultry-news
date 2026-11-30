@@ -36,23 +36,31 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await context.params;
-  const article = await prisma.article.findUnique({
-    where: { id },
-  });
+  try {
+    const { id } = await context.params;
+    const article = await prisma.article.findUnique({
+      where: { id },
+    });
 
-  if (!article) {
-    return NextResponse.json({ error: "Article not found" }, { status: 404 });
-  }
-
-  if (!article.published) {
-    const session = await getVerifiedAdminSessionFromRequest(request);
-    if (!session) {
+    if (!article) {
       return NextResponse.json({ error: "Article not found" }, { status: 404 });
     }
-  }
 
-  return NextResponse.json({ article });
+    if (!article.published) {
+      const session = await getVerifiedAdminSessionFromRequest(request);
+      if (!session) {
+        return NextResponse.json({ error: "Article not found" }, { status: 404 });
+      }
+    }
+
+    return NextResponse.json({ article });
+  } catch (error) {
+    console.error("Get article error:", error);
+    return NextResponse.json(
+      { error: "সংবাদ লোড করা যায়নি।" },
+      { status: 503 }
+    );
+  }
 }
 
 export async function PATCH(

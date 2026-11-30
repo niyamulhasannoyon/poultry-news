@@ -158,13 +158,15 @@ export default async function CategoryPage({
         {paginated.articles.length === 0 ? (
           <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
             <p className="text-base font-semibold text-slate-600 dark:text-slate-300">
-              এই বিভাগে এখনো কোনো সংবাদ প্রকাশিত হয়নি।
+              {paginated.unavailable
+                ? "সার্ভার থেকে এই বিভাগের সংবাদ সাময়িকভাবে লোড করা যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।"
+                : "এই বিভাগে এখনো কোনো সংবাদ প্রকাশিত হয়নি।"}
             </p>
             <Link
-              href="/"
+              href={paginated.unavailable ? `/category/${cat.slug}` : "/"}
               className="mt-4 inline-block rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-700"
             >
-              প্রচ্ছদে ফিরে যান
+              {paginated.unavailable ? "পুনরায় চেষ্টা করুন" : "প্রচ্ছদে ফিরে যান"}
             </Link>
           </div>
         ) : (

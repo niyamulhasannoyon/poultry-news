@@ -103,3 +103,38 @@ model StudioSettings {
 
   @@map("studio_settings")
 }
+
+model PageVisit {
+  id             String   @id @default(cuid())
+  visitorId      String   @map("visitor_id")
+  sessionId      String   @map("session_id")
+  path           String
+  pageTitle      String?  @map("page_title")
+  articleSlug    String?  @map("article_slug")
+  referrerUrl    String?  @map("referrer_url")
+  referrerSource String   @default("Direct") @map("referrer_source")
+  utmSource      String?  @map("utm_source")
+  utmMedium      String?  @map("utm_medium")
+  utmCampaign    String?  @map("utm_campaign")
+  deviceType     String   @default("desktop") @map("device_type")
+  browser        String   @default("Unknown")
+  os             String   @default("Unknown")
+  country        String?
+  region         String?
+  city           String?
+  maskedIp       String?  @map("masked_ip")
+  ipHash         String?  @map("ip_hash")
+  screenSize     String?  @map("screen_size")
+  viewportSize   String?  @map("viewport_size")
+  language       String?
+  timezone       String?
+  visitedAt      DateTime @default(now()) @map("visited_at") @db.Timestamptz(6)
+
+  @@index([visitedAt(sort: Desc)])
+  @@index([visitorId, visitedAt(sort: Desc)])
+  @@index([path, visitedAt(sort: Desc)])
+  @@index([articleSlug, visitedAt(sort: Desc)])
+  @@index([deviceType, visitedAt(sort: Desc)])
+  @@index([referrerSource, visitedAt(sort: Desc)])
+  @@map("page_visits")
+}

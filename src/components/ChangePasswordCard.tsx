@@ -3,7 +3,15 @@
 import React, { useState } from "react";
 import { KeyRound, CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
 
-export function ChangePasswordCard() {
+interface ChangePasswordCardProps {
+  hasLocalPassword?: boolean;
+  adminEmail?: string;
+}
+
+export function ChangePasswordCard({
+  hasLocalPassword = true,
+  adminEmail,
+}: ChangePasswordCardProps) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -11,6 +19,29 @@ export function ChangePasswordCard() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (!hasLocalPassword) {
+    return (
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2">
+          <KeyRound className="h-5 w-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              গুগল সাইন-ইন অ্যাকাউন্ট
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {adminEmail
+                ? `${adminEmail} অ্যাকাউন্টটি গুগল ওথেনটিকেশনের মাধ্যমে সুরক্ষিত।`
+                : "এই অ্যাকাউন্টটি গুগল ওথেনটিকেশনের মাধ্যমে সুরক্ষিত।"}
+            </p>
+          </div>
+        </div>
+        <p className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+          আপনার অ্যাডমিন লগইন গুগলের মাধ্যমে পরিচালিত হচ্ছে। পাসওয়ার্ড বা টু-ফ্যাক্টর নিরাপত্তা পরিবর্তন করতে আপনার গুগল অ্যাকাউন্ট সেটিংস ব্যবহার করুন।
+        </p>
+      </section>
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

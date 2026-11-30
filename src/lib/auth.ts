@@ -18,7 +18,7 @@ export interface AdminSessionPayload {
 const DEV_FALLBACK_AUTH_SECRET =
   "akhi-poultry-farm-local-dev-secret-change-in-production-2026";
 
-function getSecretKey(): Uint8Array {
+export function getAuthSecretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET?.trim();
   if (process.env.NODE_ENV === "production") {
     if (!secret || secret.length < 32) {
@@ -51,13 +51,13 @@ export async function signAdminToken(payload: AdminSessionPayload): Promise<stri
     .setSubject(payload.sub)
     .setIssuedAt()
     .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
-    .sign(getSecretKey());
+    .sign(getAuthSecretKey());
 }
 
 export async function verifyAdminToken(token: string | undefined): Promise<AdminSessionPayload | null> {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, getSecretKey());
+    const { payload } = await jwtVerify(token, getAuthSecretKey());
     if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
       return null;
     }

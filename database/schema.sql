@@ -122,11 +122,57 @@ create table if not exists public.studio_settings (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.page_visits (
+  id text primary key,
+  visitor_id text not null,
+  session_id text not null,
+  path text not null,
+  page_title text,
+  article_slug text,
+  referrer_url text,
+  referrer_source text not null default 'Direct',
+  utm_source text,
+  utm_medium text,
+  utm_campaign text,
+  device_type text not null default 'desktop',
+  browser text not null default 'Unknown',
+  os text not null default 'Unknown',
+  country text,
+  region text,
+  city text,
+  masked_ip text,
+  ip_hash text,
+  screen_size text,
+  viewport_size text,
+  language text,
+  timezone text,
+  visited_at timestamptz not null default now()
+);
+
+create index if not exists page_visits_visited_at_idx
+  on public.page_visits (visited_at desc);
+
+create index if not exists page_visits_visitor_id_visited_at_idx
+  on public.page_visits (visitor_id, visited_at desc);
+
+create index if not exists page_visits_path_visited_at_idx
+  on public.page_visits (path, visited_at desc);
+
+create index if not exists page_visits_article_slug_visited_at_idx
+  on public.page_visits (article_slug, visited_at desc);
+
+create index if not exists page_visits_device_type_visited_at_idx
+  on public.page_visits (device_type, visited_at desc);
+
+create index if not exists page_visits_referrer_source_visited_at_idx
+  on public.page_visits (referrer_source, visited_at desc);
+
 -- Supabase RLS setup (safe for Supabase Postgres deployments)
 alter table public.admin_users enable row level security;
 alter table public.articles enable row level security;
 alter table public.market_rates enable row level security;
 alter table public.studio_settings enable row level security;
+alter table public.page_visits enable row level security;
 
 -- Public read policies for published articles, active market rates, and brand settings
 do $$

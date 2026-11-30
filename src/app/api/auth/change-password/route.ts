@@ -8,6 +8,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/csrf";
+import { hasLocalPasswordHash } from "@/lib/auth-shared";
 import { changePasswordSchema } from "@/lib/validations";
 
 export async function POST(request: NextRequest) {
@@ -46,6 +47,13 @@ export async function POST(request: NextRequest) {
     });
     if (!admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (!hasLocalPasswordHash(admin.passwordHash)) {
+      return NextResponse.json(
+        { error: "গুগল সাইন-ইন অ্যাকাউন্টের পাসওয়ার্ড এখান থেকে পরিবর্তন করা যায় না।" },
+        { status: 400 }
+      );
     }
 
     const matches = await verifyPassword(currentPassword, admin.passwordHash);

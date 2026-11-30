@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   User,
+  BarChart3,
 } from "lucide-react";
 import { AkhiLogo } from "@/components/AkhiLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { href: "/admin/articles/new", label: "নতুন সংবাদ", icon: PlusCircle, exact: false },
   { href: "/admin/market-rates", label: "বাজার দর", icon: TrendingUp, exact: false },
   { href: "/admin/photocard", label: "ফটোকার্ড স্টুডিও", icon: ImageIcon, exact: false },
+  { href: "/admin/analytics", label: "ভিজিটর বিশ্লেষণ", icon: BarChart3, exact: false },
   { href: "/admin/settings", label: "সেটিংস", icon: Settings, exact: false },
 ];
 

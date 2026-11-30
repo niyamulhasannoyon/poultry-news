@@ -8,23 +8,31 @@ import { formatBengaliDate } from "@/lib/bengali";
 import { createMarketRateSchema } from "@/lib/validations";
 
 export async function GET(request: NextRequest) {
-  const history = request.nextUrl.searchParams.get("history") === "true";
+  try {
+    const history = request.nextUrl.searchParams.get("history") === "true";
 
-  const latest = await prisma.marketRate.findFirst({
-    where: { isActive: true },
-    orderBy: [{ rateDate: "desc" }, { updatedAt: "desc" }],
-  });
+    const latest = await prisma.marketRate.findFirst({
+      where: { isActive: true },
+      orderBy: [{ rateDate: "desc" }, { updatedAt: "desc" }],
+    });
 
-  if (!history) {
-    return NextResponse.json({ rate: latest });
+    if (!history) {
+      return NextResponse.json({ rate: latest });
+    }
+
+    const rates = await prisma.marketRate.findMany({
+      orderBy: [{ rateDate: "desc" }, { createdAt: "desc" }],
+      take: 15,
+    });
+
+    return NextResponse.json({ rate: latest, rates });
+  } catch (error) {
+    console.error("Fetch market rates error:", error);
+    return NextResponse.json(
+      { error: "বাজারদর তথ্য লোড করা যায়নি।" },
+      { status: 503 }
+    );
   }
-
-  const rates = await prisma.marketRate.findMany({
-    orderBy: [{ rateDate: "desc" }, { createdAt: "desc" }],
-    take: 15,
-  });
-
-  return NextResponse.json({ rate: latest, rates });
 }
 
 export async function POST(request: NextRequest) {
