@@ -55,7 +55,7 @@ export function PortalHeader({
           <Link href="/" className="flex items-center gap-3">
             <AkhiLogo size={42} />
             <div>
-              <div className="text-xl font-bold leading-none tracking-tight text-slate-900 sm:text-2xl">
+              <div className="font-heading text-xl font-bold leading-none tracking-tight text-slate-900 sm:text-2xl">
                 {brandName}
               </div>
               <div className="mt-1 text-xs font-semibold text-orange-600">

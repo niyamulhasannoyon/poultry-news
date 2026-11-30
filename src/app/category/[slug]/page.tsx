@@ -79,7 +79,7 @@ export default async function CategoryPage({
               style={{ backgroundColor: cat.accentHex }}
               aria-hidden="true"
             />
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+            <h1 className="editorial-heading text-2xl font-bold text-slate-900 sm:text-3xl">
               {cat.labelBn}
             </h1>
           </div>

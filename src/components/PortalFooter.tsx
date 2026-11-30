@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Phone, MapPin, MessageCircle } from "lucide-react";
 import { AkhiLogo } from "@/components/AkhiLogo";
 import { CATEGORIES } from "@/lib/categories";
-import { toBengaliNumber } from "@/lib/bengali";
+import { formatTelHref, formatWhatsAppHref, toBengaliNumber } from "@/lib/bengali";
 
 interface PortalFooterProps {
   brandName?: string;
@@ -14,8 +14,8 @@ interface PortalFooterProps {
 
 export function PortalFooter({
   brandName = "আখি পোল্ট্রি ফার্ম",
-  contactPhone = "+৮৮০ ১৭১১-০০০০০০",
-  contactWhatsapp = "8801711000000",
+  contactPhone = "+8801733919156",
+  contactWhatsapp = "8801733919156",
   contactLocation = "গাজীপুর, ঢাকা",
 }: PortalFooterProps) {
   return (
@@ -25,7 +25,7 @@ export function PortalFooter({
           <div className="flex items-center gap-3">
             <AkhiLogo size={40} variant="light" />
             <div>
-              <div className="text-lg font-bold text-white">{brandName}</div>
+              <div className="font-heading text-lg font-bold text-white">{brandName}</div>
               <div className="text-xs font-semibold text-orange-400">
                 পোল্ট্রি সংবাদ ও দৈনিক বাজারদর
               </div>
@@ -60,17 +60,19 @@ export function PortalFooter({
           </div>
           <div className="flex items-center gap-2 text-slate-300">
             <Phone className="h-4 w-4 text-orange-400" aria-hidden="true" />
-            <span>{contactPhone}</span>
+            <a href={formatTelHref(contactPhone)} className="hover:text-orange-400">
+              {contactPhone}
+            </a>
           </div>
           <div className="pt-1">
             <a
-              href={`https://wa.me/${contactWhatsapp.replace(/\D/g, "")}`}
+              href={formatWhatsAppHref(contactWhatsapp)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600"
             >
               <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>হোয়াটসঅ্যাপে বার্তা দিন</span>
+              <span>হোয়াটসঅ্যাপ: {contactPhone}</span>
             </a>
           </div>
         </div>

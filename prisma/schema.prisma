@@ -86,8 +86,8 @@ model StudioSettings {
   defaultPillText  String   @default("বিস্তারিত কমেন্টে") @map("default_pill_text")
   promoTitle       String   @default("আখি পোল্ট্রি ফার্ম — মানসম্মত বাচ্চা, ফিড ও খামারি সেবা") @map("promo_title")
   promoDescription String   @default("একদিনের সুস্থ ব্রয়লার ও সোনালী বাচ্চা, বিশ্বস্ত ফিড পরামর্শ এবং দৈনিক পাইকারি ডিম ও মুরগি সরবরাহে আখি পোল্ট্রি ফার্ম আপনার নির্ভরযোগ্য সহযোগী।") @map("promo_description")
-  contactPhone     String   @default("+৮৮০ ১৭১১-০০০০০০") @map("contact_phone")
-  contactWhatsapp  String   @default("8801711000000") @map("contact_whatsapp")
+  contactPhone     String   @default("+8801733919156") @map("contact_phone")
+  contactWhatsapp  String   @default("8801733919156") @map("contact_whatsapp")
   contactLocation  String   @default("গাজীপুর, ঢাকা") @map("contact_location")
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

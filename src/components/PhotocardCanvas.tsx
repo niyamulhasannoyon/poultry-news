@@ -120,7 +120,8 @@ export function PhotocardCanvas({
       style={{
         width: `${width}px`,
         height: `${height}px`,
-        fontFamily: "var(--font-hind-siliguri), 'Hind Siliguri', sans-serif",
+        fontFamily:
+          "var(--font-noto-serif-bengali), var(--font-tiro-bangla), 'SolaimanLipi', 'Kalpurush', 'Noto Serif Bengali', serif",
         backgroundColor: "#000000",
         color: "#FFFFFF",
         position: "relative",

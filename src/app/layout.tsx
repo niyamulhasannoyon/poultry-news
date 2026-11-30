@@ -1,7 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Hind_Siliguri, Noto_Sans_Bengali } from "next/font/google";
+import {
+  Hind_Siliguri,
+  Noto_Sans_Bengali,
+  Noto_Serif_Bengali,
+  Tiro_Bangla,
+} from "next/font/google";
 import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
+
+const notoSerifBengali = Noto_Serif_Bengali({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-noto-serif-bengali",
+  display: "swap",
+});
+
+const tiroBangla = Tiro_Bangla({
+  subsets: ["bengali", "latin"],
+  weight: "400",
+  variable: "--font-tiro-bangla",
+  display: "swap",
+});
 
 const hindSiliguri = Hind_Siliguri({
   subsets: ["bengali", "latin"],
@@ -64,7 +83,7 @@ export default function RootLayout({
     <html
       lang="bn"
       suppressHydrationWarning
-      className={`${hindSiliguri.variable} ${notoSansBengali.variable} h-full antialiased`}
+      className={`${notoSerifBengali.variable} ${tiroBangla.variable} ${hindSiliguri.variable} ${notoSansBengali.variable} h-full antialiased`}
     >
       <body
         suppressHydrationWarning

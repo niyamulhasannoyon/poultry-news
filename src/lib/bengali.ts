@@ -30,6 +30,26 @@ export function toBengaliNumber(input: string | number): string {
   return String(input).replace(/\d/g, (digit) => BENGALI_DIGITS[Number(digit)] ?? digit);
 }
 
+/** Convert Bengali numerals (০-৯) in a string to ASCII digits (0-9). */
+export function toAsciiDigits(input: string): string {
+  return input.replace(/[০-৯]/g, (ch) => {
+    const idx = BENGALI_DIGITS.indexOf(ch as (typeof BENGALI_DIGITS)[number]);
+    return idx >= 0 ? String(idx) : ch;
+  });
+}
+
+/** Build a safe tel: href supporting both Bengali and ASCII numerals. */
+export function formatTelHref(phone: string): string {
+  const normalized = toAsciiDigits(phone).replace(/[^\d+]/g, "");
+  return `tel:${normalized || "+8801733919156"}`;
+}
+
+/** Build a safe wa.me href supporting both Bengali and ASCII numerals. */
+export function formatWhatsAppHref(whatsapp: string): string {
+  const digits = toAsciiDigits(whatsapp).replace(/\D/g, "");
+  return `https://wa.me/${digits || "8801733919156"}`;
+}
+
 /**
  * Format a Date into natural Bangladeshi Bengali format in Asia/Dhaka timezone,
  * e.g., "শনিবার, ২৮ নভেম্বর ২০২৬".

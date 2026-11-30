@@ -9,37 +9,42 @@
   --brand-amber: #f97316;
   --accent-color: #ea580c;
   --focus-color: #065f46;
+  --font-editorial:
+    var(--font-noto-serif-bengali), var(--font-tiro-bangla), "SolaimanLipi",
+    "Kalpurush", "Noto Serif Bengali", Georgia, serif;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
-  --font-heading: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
-  --font-body: var(--font-noto-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+  --font-sans: var(--font-hind-siliguri), var(--font-noto-bengali), "Hind Siliguri", system-ui, sans-serif;
+  --font-heading: var(--font-editorial);
+  --font-body: var(--font-editorial);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+  font-family: var(--font-hind-siliguri), var(--font-noto-bengali), "Hind Siliguri", system-ui, sans-serif;
   overflow-x: clip;
 }
 
 .font-heading {
-  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
+  font-family: var(--font-editorial);
 }
 
 .font-body {
-  font-family: var(--font-noto-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+  font-family: var(--font-editorial);
 }
 
 .tabular-nums-bn {
   font-variant-numeric: tabular-nums;
 }
 
-/* Editorial typography balance & pretty wrapping */
+/* Editorial typography balance & pretty wrapping (Bijoy-style newspaper serif) */
 .editorial-heading {
+  font-family: var(--font-editorial);
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -50,9 +55,9 @@ body {
 }
 
 .article-prose {
-  font-family: var(--font-noto-bengali), "Noto Sans Bengali", system-ui, sans-serif;
-  font-size: clamp(1.0625rem, 1.02rem + 0.25vw, 1.125rem); /* 17px–18px */
-  line-height: 1.85;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.0625rem, 1.02rem + 0.25vw, 1.15rem); /* 17px–18.4px */
+  line-height: 1.9;
   color: #0f172a;
 }
 
@@ -61,10 +66,10 @@ body {
 }
 
 .article-prose h2 {
-  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
-  font-size: 1.45rem;
+  font-family: var(--font-editorial);
+  font-size: 1.5rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.38;
   color: #065f46;
   margin-top: 2em;
   margin-bottom: 0.65em;
@@ -73,8 +78,8 @@ body {
 }
 
 .article-prose h3 {
-  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
-  font-size: 1.2rem;
+  font-family: var(--font-editorial);
+  font-size: 1.25rem;
   font-weight: 700;
   color: #0f172a;
   margin-top: 1.6em;

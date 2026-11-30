@@ -235,7 +235,7 @@ export function StudioSettingsForm({
                 htmlFor="set-whatsapp"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                হোয়াটসঅ্যাপ নম্বর (দেশের কোডসহ, যেমন 8801711000000){" "}
+                হোয়াটসঅ্যাপ নম্বর (দেশের কোডসহ, যেমন 8801733919156){" "}
                 <span className="text-red-600">*</span>
               </label>
               <input

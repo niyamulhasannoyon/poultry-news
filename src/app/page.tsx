@@ -16,7 +16,12 @@ import {
   getStudioSettings,
 } from "@/lib/data";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
-import { formatBengaliDate, formatReadingTimeBn } from "@/lib/bengali";
+import {
+  formatBengaliDate,
+  formatReadingTimeBn,
+  formatTelHref,
+  formatWhatsAppHref,
+} from "@/lib/bengali";
 import { getSiteUrl, isOptimizableImageSrc, resolveSiteAssetUrl } from "@/lib/site";
 import { PortalHeader } from "@/components/PortalHeader";
 import { MarketRateTicker } from "@/components/MarketRateTicker";
@@ -345,20 +350,20 @@ export default async function HomePage() {
 
             <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:flex-col">
               <a
-                href={`tel:${settings.contactPhone.replace(/[^\d+]/g, "")}`}
+                href={formatTelHref(settings.contactPhone)}
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-orange-500"
               >
                 <PhoneCall className="h-4 w-4" aria-hidden="true" />
                 <span>কল করুন: {settings.contactPhone}</span>
               </a>
               <a
-                href={`https://wa.me/${settings.contactWhatsapp.replace(/\D/g, "")}`}
+                href={formatWhatsAppHref(settings.contactWhatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/20"
               >
                 <MessageCircle className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                <span>হোয়াটসঅ্যাপে যোগাযোগ</span>
+                <span>হোয়াটসঅ্যাপ: {settings.contactPhone}</span>
               </a>
             </div>
           </div>

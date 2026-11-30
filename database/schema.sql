@@ -87,8 +87,8 @@ create table if not exists public.studio_settings (
   default_pill_text text not null default 'বিস্তারিত কমেন্টে',
   promo_title text not null default 'আখি পোল্ট্রি ফার্ম — মানসম্মত বাচ্চা, ফিড ও খামারি সেবা',
   promo_description text not null default 'একদিনের সুস্থ ব্রয়লার ও সোনালী বাচ্চা, বিশ্বস্ত ফিড পরামর্শ এবং দৈনিক পাইকারি ডিম ও মুরগি সরবরাহে আখি পোল্ট্রি ফার্ম আপনার নির্ভরযোগ্য সহযোগী।',
-  contact_phone text not null default '+৮৮০ ১৭১১-০০০০০০',
-  contact_whatsapp text not null default '8801711000000',
+  contact_phone text not null default '+8801733919156',
+  contact_whatsapp text not null default '8801733919156',
   contact_location text not null default 'গাজীপুর, ঢাকা',
   updated_at timestamptz not null default now()
 );

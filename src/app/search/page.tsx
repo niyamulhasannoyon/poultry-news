@@ -48,7 +48,7 @@ export default async function SearchPage({
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="flex items-center gap-2 text-slate-900">
             <Search className="h-5 w-5 text-orange-600" aria-hidden="true" />
-            <h1 className="text-xl font-bold sm:text-2xl">
+            <h1 className="editorial-heading text-xl font-bold sm:text-2xl">
               {trimmed
                 ? `“${trimmed}” অনুসন্ধানের ফলাফল (${toBengaliNumber(paginated.total)}টি)`
                 : "সংবাদ অনুসন্ধান"}
