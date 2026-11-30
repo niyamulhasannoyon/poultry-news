@@ -2,8 +2,10 @@ import React from "react";
 import Link from "next/link";
 import { Menu, Search, PhoneCall, Shield } from "lucide-react";
 import { AkhiLogo } from "@/components/AkhiLogo";
+import { FacebookIcon } from "@/components/FacebookIcon";
 import { CATEGORIES } from "@/lib/categories";
 import { formatBengaliDate } from "@/lib/bengali";
+import { FACEBOOK_PAGE_URL } from "@/lib/site";
 
 interface PortalHeaderProps {
   activeCategorySlug?: string;
@@ -31,6 +33,15 @@ export function PortalHeader({
           </div>
 
           <div className="flex items-center gap-4">
+            <a
+              href={FACEBOOK_PAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold text-emerald-100 hover:text-white"
+            >
+              <FacebookIcon className="h-3.5 w-3.5 text-sky-300" />
+              <span>ফেসবুক পেজ</span>
+            </a>
             <Link
               href="/#contact"
               className="hidden items-center gap-1 font-semibold text-emerald-100 hover:text-white sm:inline-flex"

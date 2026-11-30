@@ -89,7 +89,7 @@ create table if not exists public.studio_settings (
   promo_description text not null default 'একদিনের সুস্থ ব্রয়লার ও সোনালী বাচ্চা, বিশ্বস্ত ফিড পরামর্শ এবং দৈনিক পাইকারি ডিম ও মুরগি সরবরাহে আখি পোল্ট্রি ফার্ম আপনার নির্ভরযোগ্য সহযোগী।',
   contact_phone text not null default '+8801733919156',
   contact_whatsapp text not null default '8801733919156',
-  contact_location text not null default 'গাজীপুর, ঢাকা',
+  contact_location text not null default 'জলমাছমারি, শিবগঞ্জ, চাঁপাই নবাবগঞ্জ, 6340',
   updated_at timestamptz not null default now()
 );
 

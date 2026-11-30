@@ -1,3 +1,5 @@
+export const FACEBOOK_PAGE_URL = "https://www.facebook.com/akhipoultryfarm/";
+
 /**
  * Resolve the canonical public site URL safely across local dev and Vercel deployments.
  * Priority: NEXT_PUBLIC_SITE_URL -> VERCEL_PROJECT_PRODUCTION_URL -> VERCEL_URL -> localhost

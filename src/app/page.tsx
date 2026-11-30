@@ -7,6 +7,7 @@ import {
   TrendingUp,
   PhoneCall,
   MessageCircle,
+  MapPin,
   ArrowRight,
   CheckCircle2,
 } from "lucide-react";
@@ -22,11 +23,17 @@ import {
   formatTelHref,
   formatWhatsAppHref,
 } from "@/lib/bengali";
-import { getSiteUrl, isOptimizableImageSrc, resolveSiteAssetUrl } from "@/lib/site";
+import {
+  FACEBOOK_PAGE_URL,
+  getSiteUrl,
+  isOptimizableImageSrc,
+  resolveSiteAssetUrl,
+} from "@/lib/site";
 import { PortalHeader } from "@/components/PortalHeader";
 import { MarketRateTicker } from "@/components/MarketRateTicker";
 import { ArticleCard } from "@/components/ArticleCard";
 import { PortalFooter } from "@/components/PortalFooter";
+import { FacebookIcon } from "@/components/FacebookIcon";
 
 export const revalidate = 60;
 
@@ -47,9 +54,12 @@ export default async function HomePage() {
       url: siteUrl,
       logo: resolveSiteAssetUrl("/images/akhi-logo.png"),
       telephone: settings.contactPhone,
+      sameAs: [FACEBOOK_PAGE_URL],
       address: {
         "@type": "PostalAddress",
-        addressLocality: settings.contactLocation,
+        streetAddress: settings.contactLocation,
+        addressLocality: "শিবগঞ্জ, চাঁপাই নবাবগঞ্জ",
+        postalCode: "6340",
         addressCountry: "BD",
       },
     },
@@ -346,9 +356,13 @@ export default async function HomePage() {
                   পাইকারি ডিম ও মুরগি সরবরাহ
                 </span>
               </div>
+              <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-black/20 px-3.5 py-2 text-xs font-semibold text-emerald-50">
+                <MapPin className="h-4 w-4 shrink-0 text-orange-400" aria-hidden="true" />
+                <span>ঠিকানা: {settings.contactLocation}</span>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:flex-col">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:col-span-4 lg:flex-col">
               <a
                 href={formatTelHref(settings.contactPhone)}
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-orange-500"
@@ -364,6 +378,15 @@ export default async function HomePage() {
               >
                 <MessageCircle className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                 <span>হোয়াটসঅ্যাপ: {settings.contactPhone}</span>
+              </a>
+              <a
+                href={FACEBOOK_PAGE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#166FE5]"
+              >
+                <FacebookIcon className="h-4 w-4" />
+                <span>ফেসবুক পেজ ভিজিট করুন</span>
               </a>
             </div>
           </div>

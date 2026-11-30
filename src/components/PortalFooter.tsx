@@ -2,8 +2,10 @@ import React from "react";
 import Link from "next/link";
 import { Phone, MapPin, MessageCircle } from "lucide-react";
 import { AkhiLogo } from "@/components/AkhiLogo";
+import { FacebookIcon } from "@/components/FacebookIcon";
 import { CATEGORIES } from "@/lib/categories";
 import { formatTelHref, formatWhatsAppHref, toBengaliNumber } from "@/lib/bengali";
+import { FACEBOOK_PAGE_URL } from "@/lib/site";
 
 interface PortalFooterProps {
   brandName?: string;
@@ -16,7 +18,7 @@ export function PortalFooter({
   brandName = "আখি পোল্ট্রি ফার্ম",
   contactPhone = "+8801733919156",
   contactWhatsapp = "8801733919156",
-  contactLocation = "গাজীপুর, ঢাকা",
+  contactLocation = "জলমাছমারি, শিবগঞ্জ, চাঁপাই নবাবগঞ্জ, 6340",
 }: PortalFooterProps) {
   return (
     <footer className="mt-auto border-t-4 border-orange-600 bg-slate-950 text-slate-300">
@@ -64,7 +66,7 @@ export function PortalFooter({
               {contactPhone}
             </a>
           </div>
-          <div className="pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             <a
               href={formatWhatsAppHref(contactWhatsapp)}
               target="_blank"
@@ -73,6 +75,15 @@ export function PortalFooter({
             >
               <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>হোয়াটসঅ্যাপ: {contactPhone}</span>
+            </a>
+            <a
+              href={FACEBOOK_PAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1877F2] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#166FE5]"
+            >
+              <FacebookIcon className="h-3.5 w-3.5" />
+              <span>ফেসবুক পেজ</span>
             </a>
           </div>
         </div>

@@ -88,7 +88,7 @@ model StudioSettings {
   promoDescription String   @default("একদিনের সুস্থ ব্রয়লার ও সোনালী বাচ্চা, বিশ্বস্ত ফিড পরামর্শ এবং দৈনিক পাইকারি ডিম ও মুরগি সরবরাহে আখি পোল্ট্রি ফার্ম আপনার নির্ভরযোগ্য সহযোগী।") @map("promo_description")
   contactPhone     String   @default("+8801733919156") @map("contact_phone")
   contactWhatsapp  String   @default("8801733919156") @map("contact_whatsapp")
-  contactLocation  String   @default("গাজীপুর, ঢাকা") @map("contact_location")
+  contactLocation  String   @default("জলমাছমারি, শিবগঞ্জ, চাঁপাই নবাবগঞ্জ, 6340") @map("contact_location")
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("studio_settings")

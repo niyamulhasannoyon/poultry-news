@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Image as ImageIcon, X, Share2 } from "lucide-react";
+import { Check, Copy, Image as ImageIcon, X, Share2, ExternalLink } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
+import { FACEBOOK_PAGE_URL } from "@/lib/site";
 import type { ArticleCategory } from "@prisma/client";
 
 export interface FacebookHelperArticle {
@@ -173,7 +174,16 @@ function FacebookHelperBody({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 bg-slate-50 px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-6 py-3">
+        <a
+          href={FACEBOOK_PAGE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1877F2] px-4 py-2 text-sm font-bold text-white hover:bg-[#166FE5]"
+        >
+          <span>ফেসবুক পেজ খুলুন</span>
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+        </a>
         <form method="dialog">
           <button
             type="submit"
