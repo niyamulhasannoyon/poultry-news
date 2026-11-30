@@ -1,38 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Hind_Siliguri,
-  Noto_Sans_Bengali,
-  Noto_Serif_Bengali,
-  Tiro_Bangla,
-} from "next/font/google";
+import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import { getSiteUrl } from "@/lib/site";
+import { COLOR_SCHEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const notoSerifBengali = Noto_Serif_Bengali({
   subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700"],
   variable: "--font-noto-serif-bengali",
-  display: "swap",
-});
-
-const tiroBangla = Tiro_Bangla({
-  subsets: ["bengali", "latin"],
-  weight: "400",
-  variable: "--font-tiro-bangla",
   display: "swap",
 });
 
 const hindSiliguri = Hind_Siliguri({
   subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600", "700"],
   variable: "--font-hind-siliguri",
-  display: "swap",
-});
-
-const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-bengali",
   display: "swap",
 });
 
@@ -45,7 +27,12 @@ export const metadata: Metadata = {
     template: "%s | আখি পোল্ট্রি ফার্ম",
   },
   description:
-    "বাংলাদেশের নির্ভরযোগ্য পোল্ট্রি নিউজ পোর্টাল — দৈনিক ডিম ও মুরগির পাইকারি বাজারদর, খামারি সফলতার গল্প, রোগ ও পরামর্শ এবং সরকারি উদ্যোগ।",
+    "বাংলাদেশের নির্ভরযোগ্য পোল্ট্রি নিউজ পোর্টাল — দৈনিক ডিম ও মুরগির পাইকারি ও খুচরা বাজারদর, খামারি সফলতার গল্প, রোগ ও পরামর্শ এবং সরকারি উদ্যোগ।",
+  alternates: {
+    types: {
+      "application/rss+xml": "/rss.xml",
+    },
+  },
   openGraph: {
     type: "website",
     locale: "bn_BD",
@@ -71,7 +58,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#065F46",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#065F46" },
+    { media: "(prefers-color-scheme: dark)", color: "#064E3B" },
+  ],
 };
 
 export default function RootLayout({
@@ -83,11 +73,19 @@ export default function RootLayout({
     <html
       lang="bn"
       suppressHydrationWarning
-      className={`${notoSerifBengali.variable} ${tiroBangla.variable} ${hindSiliguri.variable} ${notoSansBengali.variable} h-full antialiased`}
+      className={`${notoSerifBengali.variable} ${hindSiliguri.variable} h-full antialiased`}
     >
+      <head>
+        <meta name="color-scheme" content="light dark" suppressHydrationWarning />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: COLOR_SCHEME_INIT_SCRIPT,
+          }}
+        />
+      </head>
       <body
         suppressHydrationWarning
-        className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] selection:bg-orange-100 selection:text-orange-900"
+        className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] selection:bg-orange-100 selection:text-orange-900 dark:bg-[#0B1120] dark:text-slate-100 dark:selection:bg-orange-900/50 dark:selection:text-orange-100"
       >
         {children}
       </body>

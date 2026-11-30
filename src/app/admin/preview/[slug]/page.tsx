@@ -1,12 +1,11 @@
 import React from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedAdminSession } from "@/lib/auth";
 import {
   getArticleBySlug,
   getRelatedArticles,
   getStudioSettings,
-  getActiveMarketRate,
 } from "@/lib/data";
 import { ArticleDetailView } from "@/components/ArticleDetailView";
 
@@ -25,7 +24,7 @@ export default async function AdminDraftPreviewPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const session = await getAdminSession();
+  const session = await getVerifiedAdminSession();
   if (!session) {
     redirect("/admin/login");
   }
@@ -37,10 +36,9 @@ export default async function AdminDraftPreviewPage({
     notFound();
   }
 
-  const [relatedArticles, settings, marketRate] = await Promise.all([
+  const [relatedArticles, settings] = await Promise.all([
     getRelatedArticles(article.id, article.category, 3),
     getStudioSettings(),
-    getActiveMarketRate(),
   ]);
 
   return (
@@ -48,7 +46,6 @@ export default async function AdminDraftPreviewPage({
       article={article}
       relatedArticles={relatedArticles}
       settings={settings}
-      marketRate={marketRate}
       isPreview
     />
   );

@@ -1,6 +1,8 @@
 -- Akhi Poultry Farm (আখি পোল্ট্রি ফার্ম)
 -- PostgreSQL & Supabase-compatible SQL Schema
--- Follows Postgres best practices: timestamptz, explicit indexes, RLS policies.
+-- Follows Postgres best practices: timestamptz, explicit indexes, trigram search, RLS policies.
+
+create extension if not exists pg_trgm;
 
 do $$
 begin
@@ -21,6 +23,7 @@ create table if not exists public.admin_users (
   name text not null,
   password_hash text not null,
   role text not null default 'ADMIN',
+  token_version integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -43,6 +46,7 @@ create table if not exists public.articles (
   featured boolean not null default false,
   reading_time_minutes integer not null default 2 check (reading_time_minutes > 0),
   published_at timestamptz,
+  author_id text references public.admin_users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -55,6 +59,22 @@ create index if not exists articles_category_published_published_at_idx
 
 create index if not exists articles_featured_published_idx
   on public.articles (featured, published);
+
+create index if not exists articles_author_id_idx
+  on public.articles (author_id);
+
+create index if not exists articles_title_trgm_idx
+  on public.articles using gin (title gin_trgm_ops);
+
+create index if not exists articles_excerpt_trgm_idx
+  on public.articles using gin (excerpt gin_trgm_ops);
+
+create index if not exists articles_source_name_trgm_idx
+  on public.articles using gin (source_name gin_trgm_ops);
+
+create unique index if not exists articles_single_featured_idx
+  on public.articles (featured)
+  where featured = true and published = true;
 
 create table if not exists public.market_rates (
   id text primary key,
@@ -81,6 +101,10 @@ create table if not exists public.market_rates (
 
 create index if not exists market_rates_is_active_rate_date_idx
   on public.market_rates (is_active, rate_date desc);
+
+create unique index if not exists market_rates_single_active_idx
+  on public.market_rates (is_active)
+  where is_active = true;
 
 create table if not exists public.studio_settings (
   id text primary key default 'default',

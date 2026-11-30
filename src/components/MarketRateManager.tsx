@@ -203,16 +203,16 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <form
         onSubmit={handleSubmit}
-        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7"
+        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-7"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
               {editingId
                 ? "সংরক্ষিত বাজারদর সংশোধন করুন"
                 : "আজকের পাইকারি ও খুচরা বাজারদর আপডেট করুন"}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               সংরক্ষণের সাথে সাথেই পোর্টালের টিকার ও ফটোকার্ড স্টুডিওতে আপডেট হবে।
             </p>
           </div>
@@ -221,7 +221,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
               <button
                 type="button"
                 onClick={cancelEdit}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>বাতিল</span>
@@ -229,7 +229,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
             )}
             <Link
               href="/admin/photocard?template=market-rate"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-800 hover:bg-orange-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-800 hover:bg-orange-100 dark:border-orange-700/60 dark:bg-orange-950/50 dark:text-orange-300 dark:hover:bg-orange-900/50"
             >
               <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>বাজারদর ফটোকার্ড বানান</span>
@@ -240,9 +240,9 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         {successMsg && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900"
+            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
           >
-            <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -250,7 +250,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         {errorMsg && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
           >
             <AlertCircle className="h-4 w-4" aria-hidden="true" />
             <span>{errorMsg}</span>
@@ -261,7 +261,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
           <div>
             <label
               htmlFor="mr-date"
-              className="mb-1 block text-xs font-bold text-slate-700"
+              className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
             >
               তারিখ (বাংলা)
             </label>
@@ -271,14 +271,14 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
               required
               value={dateLabelBn}
               onChange={(e) => setDateLabelBn(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
 
           <div>
             <label
               htmlFor="mr-location"
-              className="mb-1 block text-xs font-bold text-slate-700"
+              className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
             >
               বাজার / আড়তের তথ্য
             </label>
@@ -288,27 +288,27 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
               required
               value={marketLocation}
               onChange={(e) => setMarketLocation(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
         </div>
 
         {/* Egg Prices */}
-        <fieldset className="rounded-xl border border-orange-200 bg-orange-50/40 p-4">
-          <legend className="px-2 text-xs font-bold text-orange-800">
+        <fieldset className="rounded-xl border border-orange-200 bg-orange-50/40 p-4 dark:border-orange-800/60 dark:bg-orange-950/20">
+          <legend className="px-2 text-xs font-bold text-orange-800 dark:text-orange-300">
             ডিমের পাইকারি ও খুচরা দর
           </legend>
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-orange-200/80 bg-white/80 p-3">
-                <div className="mb-2 text-xs font-bold text-orange-800">লাল ডিম</div>
+              <div className="rounded-xl border border-orange-200/80 bg-white/80 p-3 dark:border-orange-800/50 dark:bg-slate-900/80">
+                <div className="mb-2 text-xs font-bold text-orange-800 dark:text-orange-300">লাল ডিম</div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label
                       htmlFor="mr-red-egg"
-                      className="mb-1 block text-[11px] font-bold text-slate-700"
+                      className="mb-1 block text-[11px] font-bold text-slate-700 dark:text-slate-300"
                     >
-                      পাইকারি <span className="text-red-600">*</span>
+                      পাইকারি <span className="text-red-600 dark:text-red-400">*</span>
                     </label>
                     <input
                       id="mr-red-egg"
@@ -316,15 +316,15 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                       required
                       value={redEggPrice}
                       onChange={(e) => setRedEggPrice(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="mr-red-egg-retail"
-                      className="mb-1 block text-[11px] font-bold text-emerald-800"
+                      className="mb-1 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400"
                     >
-                      খুচরা <span className="text-red-600">*</span>
+                      খুচরা <span className="text-red-600 dark:text-red-400">*</span>
                     </label>
                     <input
                       id="mr-red-egg-retail"
@@ -332,21 +332,21 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                       required
                       value={redEggRetailPrice}
                       onChange={(e) => setRedEggRetailPrice(e.target.value)}
-                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold"
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold text-slate-900 dark:border-emerald-700/70 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white/80 p-3">
-                <div className="mb-2 text-xs font-bold text-slate-800">সাদা ডিম</div>
+              <div className="rounded-xl border border-slate-200 bg-white/80 p-3 dark:border-slate-700 dark:bg-slate-900/80">
+                <div className="mb-2 text-xs font-bold text-slate-800 dark:text-slate-100">সাদা ডিম</div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label
                       htmlFor="mr-white-egg"
-                      className="mb-1 block text-[11px] font-bold text-slate-700"
+                      className="mb-1 block text-[11px] font-bold text-slate-700 dark:text-slate-300"
                     >
-                      পাইকারি <span className="text-red-600">*</span>
+                      পাইকারি <span className="text-red-600 dark:text-red-400">*</span>
                     </label>
                     <input
                       id="mr-white-egg"
@@ -354,15 +354,15 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                       required
                       value={whiteEggPrice}
                       onChange={(e) => setWhiteEggPrice(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="mr-white-egg-retail"
-                      className="mb-1 block text-[11px] font-bold text-emerald-800"
+                      className="mb-1 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400"
                     >
-                      খুচরা <span className="text-red-600">*</span>
+                      খুচরা <span className="text-red-600 dark:text-red-400">*</span>
                     </label>
                     <input
                       id="mr-white-egg-retail"
@@ -370,7 +370,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                       required
                       value={whiteEggRetailPrice}
                       onChange={(e) => setWhiteEggRetailPrice(e.target.value)}
-                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold"
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold text-slate-900 dark:border-emerald-700/70 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -380,7 +380,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
             <div className="max-w-xs">
               <label
                 htmlFor="mr-egg-unit"
-                className="mb-1 block text-xs font-bold text-slate-700"
+                className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
               >
                 ডিমের একক (Unit)
               </label>
@@ -388,7 +388,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                 id="mr-egg-unit"
                 value={eggUnit}
                 onChange={(e) => setEggUnit(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               >
                 <option value="টাকা / পিস">টাকা / পিস</option>
                 <option value="টাকা / হালি">টাকা / হালি</option>
@@ -400,131 +400,66 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         </fieldset>
 
         {/* Poultry Prices */}
-        <fieldset className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-          <legend className="px-2 text-xs font-bold text-emerald-900">
+        <fieldset className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/20">
+          <legend className="px-2 text-xs font-bold text-emerald-900 dark:text-emerald-300">
             মুরগির পাইকারি ও খুচরা দর
           </legend>
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-emerald-200/80 bg-white/80 p-3">
-                <div className="mb-2 text-xs font-bold text-slate-800">ব্রয়লার</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label
-                      htmlFor="mr-broiler"
-                      className="mb-1 block text-[11px] font-bold text-slate-700"
-                    >
-                      পাইকারি <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="mr-broiler"
-                      type="text"
-                      required
-                      value={broilerPrice}
-                      onChange={(e) => setBroilerPrice(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold"
-                    />
+              {[
+                { label: "ব্রয়লার", id: "mr-broiler", w: broilerPrice, setW: setBroilerPrice, r: broilerRetailPrice, setR: setBroilerRetailPrice },
+                { label: "সোনালী", id: "mr-sonali", w: sonaliPrice, setW: setSonaliPrice, r: sonaliRetailPrice, setR: setSonaliRetailPrice },
+                { label: "কক / ককরেল", id: "mr-cock", w: cockPrice, setW: setCockPrice, r: cockRetailPrice, setR: setCockRetailPrice },
+              ].map((bird) => (
+                <div
+                  key={bird.id}
+                  className="rounded-xl border border-emerald-200/80 bg-white/80 p-3 dark:border-emerald-800/50 dark:bg-slate-900/80"
+                >
+                  <div className="mb-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                    {bird.label}
                   </div>
-                  <div>
-                    <label
-                      htmlFor="mr-broiler-retail"
-                      className="mb-1 block text-[11px] font-bold text-emerald-800"
-                    >
-                      খুচরা <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="mr-broiler-retail"
-                      type="text"
-                      required
-                      value={broilerRetailPrice}
-                      onChange={(e) => setBroilerRetailPrice(e.target.value)}
-                      className="w-full rounded-lg border border-emerald-300 bg-white px-2 py-2 text-sm font-bold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-emerald-200/80 bg-white/80 p-3">
-                <div className="mb-2 text-xs font-bold text-slate-800">সোনালী</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label
-                      htmlFor="mr-sonali"
-                      className="mb-1 block text-[11px] font-bold text-slate-700"
-                    >
-                      পাইকারি <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="mr-sonali"
-                      type="text"
-                      required
-                      value={sonaliPrice}
-                      onChange={(e) => setSonaliPrice(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="mr-sonali-retail"
-                      className="mb-1 block text-[11px] font-bold text-emerald-800"
-                    >
-                      খুচরা <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="mr-sonali-retail"
-                      type="text"
-                      required
-                      value={sonaliRetailPrice}
-                      onChange={(e) => setSonaliRetailPrice(e.target.value)}
-                      className="w-full rounded-lg border border-emerald-300 bg-white px-2 py-2 text-sm font-bold"
-                    />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label
+                        htmlFor={bird.id}
+                        className="mb-1 block text-[11px] font-bold text-slate-700 dark:text-slate-300"
+                      >
+                        পাইকারি <span className="text-red-600 dark:text-red-400">*</span>
+                      </label>
+                      <input
+                        id={bird.id}
+                        type="text"
+                        required
+                        value={bird.w}
+                        onChange={(e) => bird.setW(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={`${bird.id}-retail`}
+                        className="mb-1 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400"
+                      >
+                        খুচরা <span className="text-red-600 dark:text-red-400">*</span>
+                      </label>
+                      <input
+                        id={`${bird.id}-retail`}
+                        type="text"
+                        required
+                        value={bird.r}
+                        onChange={(e) => bird.setR(e.target.value)}
+                        className="w-full rounded-lg border border-emerald-300 bg-white px-2 py-2 text-sm font-bold text-slate-900 dark:border-emerald-700/70 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="rounded-xl border border-emerald-200/80 bg-white/80 p-3">
-                <div className="mb-2 text-xs font-bold text-slate-800">কক / ককরেল</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label
-                      htmlFor="mr-cock"
-                      className="mb-1 block text-[11px] font-bold text-slate-700"
-                    >
-                      পাইকারি <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="mr-cock"
-                      type="text"
-                      required
-                      value={cockPrice}
-                      onChange={(e) => setCockPrice(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="mr-cock-retail"
-                      className="mb-1 block text-[11px] font-bold text-emerald-800"
-                    >
-                      খুচরা <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="mr-cock-retail"
-                      type="text"
-                      required
-                      value={cockRetailPrice}
-                      onChange={(e) => setCockRetailPrice(e.target.value)}
-                      className="w-full rounded-lg border border-emerald-300 bg-white px-2 py-2 text-sm font-bold"
-                    />
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
 
             <div className="max-w-xs">
               <label
                 htmlFor="mr-chicken-unit"
-                className="mb-1 block text-xs font-bold text-slate-700"
+                className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
               >
                 মুরগির একক
               </label>
@@ -533,7 +468,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                 type="text"
                 value={chickenUnit}
                 onChange={(e) => setChickenUnit(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
           </div>
@@ -542,7 +477,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         <div>
           <label
             htmlFor="mr-note"
-            className="mb-1 block text-xs font-bold text-slate-700"
+            className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
           >
             বাজার পরিস্থিতি নোট (ঐচ্ছিক)
           </label>
@@ -552,15 +487,15 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="যেমন: সরবরাহ স্বাভাবিক থাকায় দাম স্থিতিশীল রয়েছে।"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
         </div>
 
         {editingId && (
-          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
+          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/80">
             <label
               htmlFor="mr-active-toggle"
-              className="text-xs font-bold text-slate-800"
+              className="text-xs font-bold text-slate-800 dark:text-slate-200"
             >
               পোর্টালে সক্রিয় বাজারদর হিসেবে দেখান
             </label>
@@ -577,7 +512,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
           <span>
@@ -591,13 +526,13 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
       </form>
 
       {/* Rate History */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
-        <h2 className="border-b border-slate-100 pb-2 text-base font-bold text-slate-900">
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
+        <h2 className="border-b border-slate-100 pb-2 text-base font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
           সাম্প্রতিক বাজারদর ইতিহাস
         </h2>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {history.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-500">
+            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
               এখনো কোনো বাজারদরের ইতিহাস নেই।
             </div>
           ) : (
@@ -605,16 +540,18 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
               <div
                 key={item.id}
                 className={`py-3 text-xs ${
-                  editingId === item.id ? "rounded-xl bg-orange-50/70 px-2.5" : ""
+                  editingId === item.id
+                    ? "rounded-xl bg-orange-50/70 px-2.5 dark:bg-orange-950/35"
+                    : ""
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-slate-900 dark:text-slate-100">
                       {item.dateLabelBn}
                     </span>
                     {item.isActive && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
                         বর্তমানে সক্রিয়
                       </span>
                     )}
@@ -624,7 +561,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                     <button
                       type="button"
                       onClick={() => startEdit(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <Edit3 className="h-3 w-3" aria-hidden="true" />
                       <span>সম্পাদনা</span>
@@ -643,7 +580,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600"
+                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                         >
                           না
                         </button>
@@ -653,7 +590,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                         type="button"
                         onClick={() => setConfirmDeleteId(item.id)}
                         aria-label="বাজারদর মুছুন"
-                        className="inline-flex items-center rounded-lg border border-red-200 bg-red-50 p-1 text-red-700 hover:bg-red-100"
+                        className="inline-flex items-center rounded-lg border border-red-200 bg-red-50 p-1 text-red-700 hover:bg-red-100 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-900/60"
                       >
                         <Trash2 className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -661,7 +598,7 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
                   </div>
                 </div>
 
-                <div className="mt-1.5 grid grid-cols-1 gap-1 text-slate-700 tabular-nums-bn sm:grid-cols-2">
+                <div className="mt-1.5 grid grid-cols-1 gap-1 text-slate-700 tabular-nums-bn dark:text-slate-300 sm:grid-cols-2">
                   <div>লাল ডিম: ৳{item.redEggPrice} (খুচরা ৳{item.redEggRetailPrice})</div>
                   <div>সাদা ডিম: ৳{item.whiteEggPrice} (খুচরা ৳{item.whiteEggRetailPrice})</div>
                   <div>ব্রয়লার: ৳{item.broilerPrice} (খুচরা ৳{item.broilerRetailPrice})</div>

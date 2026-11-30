@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Image as ImageIcon, X, Share2, ExternalLink } from "lucide-react";
+import { Check, Copy, Image as ImageIcon, X, Share2, ExternalLink, AlertCircle } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
+import { copyTextWithFallback } from "@/lib/clipboard";
 import { FACEBOOK_PAGE_URL } from "@/lib/site";
 import type { ArticleCategory } from "@prisma/client";
 
@@ -43,20 +44,23 @@ function FacebookHelperBody({
   const [copiedField, setCopiedField] = useState<"caption" | "comment" | null>(
     null
   );
+  const [copyError, setCopyError] = useState(false);
 
   async function copyToClipboard(text: string, field: "caption" | "comment") {
-    try {
-      await navigator.clipboard.writeText(text);
+    setCopyError(false);
+    const ok = await copyTextWithFallback(text);
+    if (ok) {
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 2200);
-    } catch {
-      // ignore clipboard errors
+    } else {
+      setCopyError(true);
+      setTimeout(() => setCopyError(false), 3000);
     }
   }
 
   return (
-    <div className="divide-y divide-slate-200">
-      <div className="flex items-start justify-between gap-4 bg-emerald-900 px-6 py-4 text-white">
+    <div className="divide-y divide-slate-200 dark:divide-slate-800">
+      <div className="flex items-start justify-between gap-4 bg-emerald-900 px-6 py-4 text-white dark:bg-[#044E3B]">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-white">
             <Share2 className="h-5 w-5" aria-hidden="true" />
@@ -82,19 +86,28 @@ function FacebookHelperBody({
       </div>
 
       <div className="space-y-5 p-6">
+        {copyError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-800 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>স্বয়ংক্রিয়ভাবে কপি করা যায়নি। অনুগ্রহ করে বক্স থেকে টেক্সট কপি করুন।</span>
+          </div>
+        )}
         {/* 1. Facebook Post Caption */}
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <label
               htmlFor="fb-caption-box"
-              className="text-sm font-bold text-slate-800"
+              className="text-sm font-bold text-slate-800 dark:text-slate-200"
             >
               ১. ফেসবুক পোস্ট ক্যাপশন (Copy Ready)
             </label>
             <button
               type="button"
               onClick={() => copyToClipboard(captionText, "caption")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-orange-600 dark:hover:bg-orange-500"
             >
               {copiedField === "caption" ? (
                 <>
@@ -114,7 +127,7 @@ function FacebookHelperBody({
             rows={5}
             value={captionText}
             onChange={(e) => setCaptionText(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-sm leading-relaxed text-slate-900"
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-sm leading-relaxed text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </div>
 
@@ -123,14 +136,14 @@ function FacebookHelperBody({
           <div className="mb-1.5 flex items-center justify-between">
             <label
               htmlFor="fb-comment-box"
-              className="text-sm font-bold text-slate-800"
+              className="text-sm font-bold text-slate-800 dark:text-slate-200"
             >
               ২. কমেন্টে দেওয়ার টেক্সট (বিস্তারিত লিংক)
             </label>
             <button
               type="button"
               onClick={() => copyToClipboard(commentText, "comment")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 dark:hover:bg-emerald-600"
             >
               {copiedField === "comment" ? (
                 <>
@@ -150,17 +163,17 @@ function FacebookHelperBody({
             type="text"
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900"
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </div>
 
         {/* 3. Direct Button to Photocard Studio */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-800/60 dark:bg-orange-950/40">
           <div>
-            <div className="text-sm font-bold text-orange-950">
+            <div className="text-sm font-bold text-orange-950 dark:text-orange-200">
               এই সংবাদের এডিটোরিয়াল ফটোকার্ড বানান
             </div>
-            <div className="text-xs text-orange-800">
+            <div className="text-xs text-orange-800 dark:text-orange-300">
               শিরোনাম, সোর্স, তারিখ ও ছবি স্বয়ংক্রিয়ভাবে স্টুডিওতে লোড হবে।
             </div>
           </div>
@@ -174,7 +187,7 @@ function FacebookHelperBody({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-6 py-3 dark:bg-slate-950/60">
         <a
           href={FACEBOOK_PAGE_URL}
           target="_blank"
@@ -188,7 +201,7 @@ function FacebookHelperBody({
           <button
             type="submit"
             autoFocus
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             বন্ধ করুন
           </button>
@@ -262,7 +275,7 @@ export function FacebookHelperDialog({
         }
         onClose();
       }}
-      className="m-auto w-[min(94vw,640px)] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl"
+      className="m-auto w-[min(94vw,640px)] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
     >
       {article && (
         <FacebookHelperBody

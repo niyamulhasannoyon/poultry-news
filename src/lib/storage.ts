@@ -95,6 +95,7 @@ async function uploadToCloudinary(params: {
     {
       method: "POST",
       body: formData,
+      signal: AbortSignal.timeout(15_000),
     }
   );
 
@@ -137,6 +138,7 @@ async function uploadToSupabase(params: {
       "x-upsert": "false",
     },
     body: new Uint8Array(buffer),
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {

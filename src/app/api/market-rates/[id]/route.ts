@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getAdminSessionFromRequest } from "@/lib/auth";
+import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
+import { CACHE_TAGS } from "@/lib/data";
 import { updateMarketRateSchema } from "@/lib/validations";
 
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -66,6 +71,8 @@ export async function PATCH(
       });
     });
 
+    revalidateTag(CACHE_TAGS.marketRates, { expire: 0 });
+    revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/category/market-rate");
     revalidatePath("/admin/photocard");
@@ -85,7 +92,10 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -113,6 +123,8 @@ export async function DELETE(
       }
     });
 
+    revalidateTag(CACHE_TAGS.marketRates, { expire: 0 });
+    revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/category/market-rate");
     revalidatePath("/admin/photocard");

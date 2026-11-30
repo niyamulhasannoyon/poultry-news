@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import { AkhiLogo } from "@/components/AkhiLogo";
 import { AdminLoginForm } from "@/components/AdminLoginForm";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +21,13 @@ export default async function AdminLoginPage({
   const { redirect: redirectTo } = await searchParams;
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 px-4 py-10">
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-800 bg-white shadow-2xl">
-        <div className="border-b border-orange-500/30 bg-emerald-900 px-7 py-6 text-white">
+    <main className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 px-4 py-10">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle variant="popover" align="right" compact />
+      </div>
+
+      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-800 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="border-b border-orange-500/30 bg-emerald-900 px-7 py-6 text-white dark:bg-[#044E3B]">
           <div className="flex items-center gap-3">
             <AkhiLogo size={44} variant="light" />
             <div>
@@ -39,10 +44,10 @@ export default async function AdminLoginPage({
         <div className="p-7">
           <AdminLoginForm redirectTo={redirectTo} />
 
-          <div className="mt-6 border-t border-slate-100 pt-4 text-center">
+          <div className="mt-6 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
             <Link
               href="/"
-              className="text-xs font-bold text-slate-500 hover:text-orange-700"
+              className="text-xs font-bold text-slate-500 hover:text-orange-700 dark:text-slate-400 dark:hover:text-orange-400"
             >
               ← পাবলিক নিউজ পোর্টালে ফিরে যান
             </Link>

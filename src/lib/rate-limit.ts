@@ -13,6 +13,7 @@ interface MemoryBucket {
 
 const globalForRateLimit = globalThis as unknown as {
   __akhiRateLimitStore?: Map<string, MemoryBucket>;
+  __akhiRateLimitWarned?: boolean;
 };
 
 const memoryStore =
@@ -24,6 +25,12 @@ function getUpstashConfig() {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
   if (url && token) {
     return { url: url.replace(/\/+$/, ""), token };
+  }
+  if (process.env.NODE_ENV === "production" && !globalForRateLimit.__akhiRateLimitWarned) {
+    globalForRateLimit.__akhiRateLimitWarned = true;
+    console.warn(
+      "[rate-limit] UPSTASH_REDIS_REST_URL/TOKEN not set; falling back to per-instance in-memory rate limiting."
+    );
   }
   return null;
 }

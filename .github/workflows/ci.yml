@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build Next.js production bundle
+        env:
+          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/akhi_poultry_news?schema=public"
+          DIRECT_URL: "postgresql://postgres:postgres@localhost:5432/akhi_poultry_news?schema=public"
+          AUTH_SECRET: "ci-build-only-secret-at-least-32-characters-long"
+          NEXT_PUBLIC_SITE_URL: "https://akhipoultry.com"
+        run: npm run build

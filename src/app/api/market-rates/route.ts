@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getAdminSessionFromRequest } from "@/lib/auth";
+import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
+import { CACHE_TAGS } from "@/lib/data";
 import { formatBengaliDate } from "@/lib/bengali";
 import { createMarketRateSchema } from "@/lib/validations";
 
@@ -26,7 +28,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -79,6 +84,8 @@ export async function POST(request: NextRequest) {
       });
     });
 
+    revalidateTag(CACHE_TAGS.marketRates, { expire: 0 });
+    revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/category/market-rate");
     revalidatePath("/admin/photocard");

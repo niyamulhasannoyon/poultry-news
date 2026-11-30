@@ -1,6 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getActiveMarketRate, getStudioSettings } from "@/lib/data";
 import { AdminNav } from "@/components/AdminNav";
@@ -12,44 +12,61 @@ import { formatBengaliDate } from "@/lib/bengali";
 
 export const dynamic = "force-dynamic";
 
+const STUDIO_ARTICLE_SELECT = {
+  id: true,
+  title: true,
+  photocardLine1: true,
+  photocardLine2: true,
+  photocardSubtitle: true,
+  sourceName: true,
+  featuredImage: true,
+  publishedAt: true,
+  createdAt: true,
+} as const;
+
 export default async function PhotocardStudioPage({
   searchParams,
 }: {
   searchParams: Promise<{ articleId?: string; template?: string }>;
 }) {
-  const session = await getAdminSession();
+  const session = await getVerifiedAdminSession();
   if (!session) {
     redirect("/admin/login");
   }
 
   const { articleId, template } = await searchParams;
 
-  const [articles, marketRate, settings] = await Promise.all([
+  const [requestedArticle, recentArticles, marketRate, settings] = await Promise.all([
+    articleId
+      ? prisma.article.findUnique({
+          where: { id: articleId },
+          select: STUDIO_ARTICLE_SELECT,
+        })
+      : Promise.resolve(null),
     prisma.article.findMany({
       orderBy: [{ createdAt: "desc" }],
-      select: {
-        id: true,
-        title: true,
-        photocardLine1: true,
-        photocardLine2: true,
-        photocardSubtitle: true,
-        sourceName: true,
-        featuredImage: true,
-        publishedAt: true,
-        createdAt: true,
-      },
+      take: 50,
+      select: STUDIO_ARTICLE_SELECT,
     }),
     getActiveMarketRate(),
     getStudioSettings(),
   ]);
 
-  const serializedArticles: StudioArticleOption[] = articles.map((a) => ({
+  const mergedArticles = requestedArticle
+    ? [
+        requestedArticle,
+        ...recentArticles.filter((item) => item.id !== requestedArticle.id),
+      ]
+    : recentArticles;
+
+  const serializedArticles: StudioArticleOption[] = mergedArticles.map((a) => ({
     ...a,
     publishedAt: a.publishedAt ? a.publishedAt.toISOString() : null,
     createdAt: a.createdAt.toISOString(),
   }));
 
   const initialMarketData = {
+    priceMode: "both" as const,
     dateLabelBn: marketRate?.dateLabelBn || formatBengaliDate(new Date()),
     marketLocation:
       marketRate?.marketLocation || "তেজগাঁও, কাপ্তানবাজার ও সারাদেশের গড়",
@@ -69,14 +86,14 @@ export default async function PhotocardStudioPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120]">
       <AdminNav adminName={session.name} />
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <div className="mb-5">
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             ফটোকার্ড জেনারেটর স্টুডিও
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             ফেসবুকের জন্য হাই-রেজোলিউশন (2x PNG) এডিটোরিয়াল ফটোকার্ড ও আজকের বাজারদর কার্ড তৈরি করুন।
           </p>
         </div>

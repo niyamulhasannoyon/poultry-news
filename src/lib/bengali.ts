@@ -148,19 +148,28 @@ const BENGALI_TO_LATIN_MAP: Record<string, string> = {
   "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9",
 };
 
+/**
+ * Sanitize a user-provided or generated URL slug so it contains only
+ * Unicode letters, combining marks (for Bengali matras/conjuncts), numbers, and single hyphens
+ * (never /, ?, #, %, \, or control chars).
+ */
+export function sanitizeSlugInput(raw: string): string {
+  const normalized = raw.trim().normalize("NFC").toLowerCase();
+  if (!normalized) return "";
+  return normalized
+    .replace(/[^\p{L}\p{M}\p{N}-]+/gu, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 120);
+}
+
 /** Generate either an English transliterated slug or a clean Bengali Unicode slug. */
 export function generateSlug(title: string, mode: "english" | "bengali" = "english"): string {
   const normalized = title.trim().normalize("NFC");
   if (!normalized) return "";
 
   if (mode === "bengali") {
-    return normalized
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s-]+/gu, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 90);
+    return sanitizeSlugInput(normalized).slice(0, 90);
   }
 
   // Transliterate Bengali script into readable ASCII slug

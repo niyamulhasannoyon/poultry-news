@@ -228,7 +228,7 @@ export function ArticleEditorForm({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>সংবাদ তালিকায় ফিরুন</span>
@@ -241,14 +241,14 @@ export function ArticleEditorForm({
                   href={`/news/${initialArticle.slug}?preview=true`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60"
                 >
                   <Eye className="h-4 w-4" aria-hidden="true" />
                   <span>প্রিভিউ</span>
                 </Link>
                 <Link
                   href={`/admin/photocard?articleId=${initialArticle.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800 hover:bg-orange-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-800 hover:bg-orange-100 dark:border-orange-700/60 dark:bg-orange-950/60 dark:text-orange-300 dark:hover:bg-orange-900/60"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>ফটোকার্ড তৈরি</span>
@@ -275,7 +275,7 @@ export function ArticleEditorForm({
         {errorMsg && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
           >
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMsg}</span>
@@ -285,13 +285,13 @@ export function ArticleEditorForm({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Primary Content Column */}
           <div className="space-y-5 lg:col-span-8">
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
               <div>
                 <label
                   htmlFor="article-title"
-                  className="mb-1.5 block text-sm font-bold text-slate-800"
+                  className="mb-1.5 block text-sm font-bold text-slate-800 dark:text-slate-200"
                 >
-                  সংবাদের শিরোনাম <span className="text-red-600">*</span>
+                  সংবাদের শিরোনাম <span className="text-red-600 dark:text-red-400">*</span>
                 </label>
                 <input
                   id="article-title"
@@ -301,7 +301,7 @@ export function ArticleEditorForm({
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="যেমন: শীতের আগে ব্রয়লার ও ফিডের বাজারে স্বস্তি..."
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-bold text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-bold text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -310,7 +310,7 @@ export function ArticleEditorForm({
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="article-slug"
-                    className="text-xs font-bold text-slate-700"
+                    className="text-xs font-bold text-slate-700 dark:text-slate-300"
                   >
                     URL স্লাগ (`/news/{slug || "..."}`)
                   </label>
@@ -320,8 +320,8 @@ export function ArticleEditorForm({
                       onClick={() => handleRegenerateSlug("english")}
                       className={`rounded-md px-2 py-1 text-[11px] font-bold ${
                         slugMode === "english"
-                          ? "bg-slate-900 text-white"
-                          : "bg-slate-100 text-slate-600"
+                          ? "bg-slate-900 text-white dark:bg-orange-600"
+                          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
                       ইংরেজি অটো-স্লাগ
@@ -331,8 +331,8 @@ export function ArticleEditorForm({
                       onClick={() => handleRegenerateSlug("bengali")}
                       className={`rounded-md px-2 py-1 text-[11px] font-bold ${
                         slugMode === "bengali"
-                          ? "bg-slate-900 text-white"
-                          : "bg-slate-100 text-slate-600"
+                          ? "bg-slate-900 text-white dark:bg-orange-600"
+                          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
                       বাংলা ইউনিকোড স্লাগ
@@ -351,14 +351,14 @@ export function ArticleEditorForm({
                   }}
                   spellCheck={false}
                   autoCapitalize="none"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-mono text-xs text-slate-800"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-mono text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="article-excerpt"
-                  className="mb-1.5 block text-sm font-bold text-slate-800"
+                  className="mb-1.5 block text-sm font-bold text-slate-800 dark:text-slate-200"
                 >
                   সংক্ষিপ্ত সারসংক্ষেপ (টিজার ও OpenGraph বিবরণ)
                 </label>
@@ -369,25 +369,25 @@ export function ArticleEditorForm({
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
                   placeholder="খালি রাখলে মূল সংবাদ থেকে স্বয়ংক্রিয়ভাবে তৈরি হবে..."
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <span className="mb-1.5 block text-sm font-bold text-slate-800">
-                  সংবাদের বিস্তারিত বিবরণ <span className="text-red-600">*</span>
+                <span className="mb-1.5 block text-sm font-bold text-slate-800 dark:text-slate-200">
+                  সংবাদের বিস্তারিত বিবরণ <span className="text-red-600 dark:text-red-400">*</span>
                 </span>
                 <RichTextEditor value={content} onChange={setContent} />
               </div>
             </div>
 
             {/* Photocard Line Overrides */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Sparkles className="h-4 w-4 text-orange-600" aria-hidden="true" />
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                <Sparkles className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
                 <span>ফটোকার্ড হেডলাইন কাস্টমাইজেশন (ঐচ্ছিক)</span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 খালি রাখলে ফটোকার্ড স্টুডিও স্বয়ংক্রিয়ভাবে শিরোনামটি দুই লাইনে ভাগ করে নেবে।
               </p>
 
@@ -395,7 +395,7 @@ export function ArticleEditorForm({
                 <div>
                   <label
                     htmlFor="pc-l1"
-                    className="mb-1 block text-xs font-bold text-slate-700"
+                    className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                   >
                     লাইন ১ (সাদা)
                   </label>
@@ -405,13 +405,13 @@ export function ArticleEditorForm({
                     value={photocardLine1}
                     onChange={(e) => setPhotocardLine1(e.target.value)}
                     placeholder={autoSplit.line1 || "প্রথম লাইন"}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="pc-l2"
-                    className="mb-1 block text-xs font-bold text-orange-700"
+                    className="mb-1 block text-xs font-bold text-orange-700 dark:text-orange-400"
                   >
                     লাইন ২ (কমলা হাইলাইট)
                   </label>
@@ -421,7 +421,7 @@ export function ArticleEditorForm({
                     value={photocardLine2}
                     onChange={(e) => setPhotocardLine2(e.target.value)}
                     placeholder={autoSplit.line2 || "দ্বিতীয় লাইন"}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                 </div>
               </div>
@@ -429,7 +429,7 @@ export function ArticleEditorForm({
               <div>
                 <label
                   htmlFor="pc-sub"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   লাইন ৩ (বক্তা / উপ-শিরোনাম)
                 </label>
@@ -439,7 +439,7 @@ export function ArticleEditorForm({
                   value={photocardSubtitle}
                   onChange={(e) => setPhotocardSubtitle(e.target.value)}
                   placeholder="যেমন: — প্রাণিসম্পদ অধিদপ্তর সূত্র"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
             </div>
@@ -448,20 +448,20 @@ export function ArticleEditorForm({
           {/* Sidebar Metadata Column */}
           <div className="space-y-5 lg:col-span-4">
             {/* Publish Status & Date */}
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
                 প্রকাশনা সেটিংস
               </h2>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
                 <div>
                   <label
                     htmlFor="publish-switch"
-                    className="block text-sm font-bold text-slate-900"
+                    className="block text-sm font-bold text-slate-900 dark:text-slate-100"
                   >
                     {published ? "সরাসরি প্রকাশিত" : "খসড়া (Draft)"}
                   </label>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     পোর্টালে পাঠকদের জন্য দৃশ্যমান হবে
                   </span>
                 </div>
@@ -475,15 +475,15 @@ export function ArticleEditorForm({
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
                 <div>
                   <label
                     htmlFor="featured-switch"
-                    className="block text-sm font-bold text-slate-900"
+                    className="block text-sm font-bold text-slate-900 dark:text-slate-100"
                   >
                     হিরো / প্রধান সংবাদ
                   </label>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     হোমপেজের শীর্ষে বড় কার্ডে দেখান
                   </span>
                 </div>
@@ -500,7 +500,7 @@ export function ArticleEditorForm({
               <div>
                 <label
                   htmlFor="publish-date"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   প্রকাশের তারিখ
                 </label>
@@ -509,9 +509,9 @@ export function ArticleEditorForm({
                   type="date"
                   value={publishDate}
                   onChange={(e) => setPublishDate(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
-                <div className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+                <div className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-400">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>বাংলা ফরম্যাট: {formattedBnDate}</span>
                 </div>
@@ -519,17 +519,17 @@ export function ArticleEditorForm({
             </div>
 
             {/* Category & Source Attribution */}
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
                 বিভাগ ও সোর্স তথ্য
               </h2>
 
               <div>
                 <label
                   htmlFor="article-category"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
-                  সংবাদের বিভাগ <span className="text-red-600">*</span>
+                  সংবাদের বিভাগ <span className="text-red-600 dark:text-red-400">*</span>
                 </label>
                 <select
                   id="article-category"
@@ -537,7 +537,7 @@ export function ArticleEditorForm({
                   onChange={(e) =>
                     setCategory(e.target.value as ArticleCategory)
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat.key} value={cat.key}>
@@ -550,9 +550,9 @@ export function ArticleEditorForm({
               <div>
                 <label
                   htmlFor="article-source"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
-                  সোর্সের নাম <span className="text-red-600">*</span>
+                  সোর্সের নাম <span className="text-red-600 dark:text-red-400">*</span>
                 </label>
                 <input
                   id="article-source"
@@ -560,7 +560,7 @@ export function ArticleEditorForm({
                   required
                   value={sourceName}
                   onChange={(e) => setSourceName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {SOURCE_PRESETS.map((preset) => (
@@ -570,8 +570,8 @@ export function ArticleEditorForm({
                       onClick={() => setSourceName(preset)}
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition ${
                         sourceName === preset
-                          ? "border-orange-400 bg-orange-50 text-orange-800"
-                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                          ? "border-orange-400 bg-orange-50 text-orange-800 dark:border-orange-600 dark:bg-orange-950/60 dark:text-orange-300"
+                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                       }`}
                     >
                       {preset}
@@ -583,7 +583,7 @@ export function ArticleEditorForm({
               <div>
                 <label
                   htmlFor="article-source-url"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   মূল সোর্স লিংক (ঐচ্ছিক)
                 </label>
@@ -594,7 +594,7 @@ export function ArticleEditorForm({
                     value={sourceUrl}
                     onChange={(e) => setSourceUrl(e.target.value)}
                     placeholder="https://samakal.com/..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-8 text-xs"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-8 text-xs text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                   <ExternalLink
                     className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400"
@@ -605,12 +605,12 @@ export function ArticleEditorForm({
             </div>
 
             {/* Featured Image */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
-                ফিচার্ড ছবি <span className="text-red-600">*</span>
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
+                ফিচার্ড ছবি <span className="text-red-600 dark:text-red-400">*</span>
               </h2>
 
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 aspect-[16/10]">
+              <div className="aspect-[16/10] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={featuredImage || "/images/seed/broiler-farm-bd.jpg"}
@@ -620,7 +620,7 @@ export function ArticleEditorForm({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-900">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600">
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{uploading ? "আপলোড হচ্ছে..." : "ছবি আপলোড"}</span>
                   <input
@@ -630,7 +630,7 @@ export function ArticleEditorForm({
                     className="sr-only"
                   />
                 </label>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   JPG, PNG, WebP (সর্বোচ্চ ৫ MB)
                 </span>
               </div>
@@ -638,7 +638,7 @@ export function ArticleEditorForm({
               <div>
                 <label
                   htmlFor="article-image-url"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   অথবা ছবির পাথ / URL
                 </label>
@@ -648,14 +648,14 @@ export function ArticleEditorForm({
                   required
                   value={featuredImage}
                   onChange={(e) => setFeaturedImage(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="article-image-caption"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   ছবির ক্যাপশন / ক্রেডিট
                 </label>
@@ -665,7 +665,7 @@ export function ArticleEditorForm({
                   value={imageCaption}
                   onChange={(e) => setImageCaption(e.target.value)}
                   placeholder="যেমন: ছবি: আখি পোল্ট্রি ডেস্ক"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
             </div>

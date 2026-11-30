@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ArticleCategory } from "@prisma/client";
+import { sanitizeSlugInput } from "@/lib/bengali";
 
 const CATEGORY_VALUES = [
   ArticleCategory.POULTRY_NEWS,
@@ -89,6 +90,29 @@ const optionalPublishedAtSchema = z
     return val instanceof Date ? val : new Date(val);
   });
 
+const optionalSlugSchema = z
+  .string()
+  .trim()
+  .max(160, "স্লাগ সর্বোচ্চ ১৬০ অক্ষরের মধ্যে হতে হবে।")
+  .optional()
+  .nullable()
+  .refine(
+    (val) => {
+      if (val === undefined || val === null || val === "") return true;
+      // Reject path traversal, URL delimiters, backslashes, or control characters
+      if (/[/?#%\\\u0000-\u001f\u007f]/.test(val)) return false;
+      return sanitizeSlugInput(val).length > 0;
+    },
+    {
+      message: "স্লাগে অবৈধ চিহ্ন (/, ?, #, %, \\) ব্যবহার করা যাবে না।",
+    }
+  )
+  .transform((val) => {
+    if (val === undefined) return undefined;
+    if (val === null || val === "") return null;
+    return sanitizeSlugInput(val);
+  });
+
 export const loginSchema = z.object({
   email: z
     .string()
@@ -103,13 +127,27 @@ export const loginSchema = z.object({
     .max(200, "পাসওয়ার্ড অত্যন্ত দীর্ঘ।"),
 });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string()
+    .min(1, "বর্তমান পাসওয়ার্ড প্রদান করুন।")
+    .max(200, "পাসওয়ার্ড অত্যন্ত দীর্ঘ।"),
+  newPassword: z
+    .string()
+    .min(8, "নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।")
+    .max(200, "নতুন পাসওয়ার্ড সর্বোচ্চ ২০০ অক্ষরের মধ্যে হতে হবে।")
+    .refine((val) => /[A-Za-z]/.test(val) && /\d/.test(val), {
+      message: "নতুন পাসওয়ার্ডে কমপক্ষে একটি ইংরেজি অক্ষর এবং একটি সংখ্যা থাকতে হবে।",
+    }),
+});
+
 export const createArticleSchema = z.object({
   title: z
     .string()
     .trim()
     .min(3, "শিরোনাম কমপক্ষে ৩ অক্ষরের হতে হবে।")
     .max(300, "শিরোনাম সর্বোচ্চ ৩০০ অক্ষরের মধ্যে হতে হবে।"),
-  slug: optionalTrimmedString(160),
+  slug: optionalSlugSchema,
   excerpt: optionalTrimmedString(600),
   content: z
     .string()
@@ -139,7 +177,7 @@ export const updateArticleSchema = z.object({
     .min(3, "শিরোনাম কমপক্ষে ৩ অক্ষরের হতে হবে।")
     .max(300, "শিরোনাম সর্বোচ্চ ৩০০ অক্ষরের মধ্যে হতে হবে।")
     .optional(),
-  slug: optionalTrimmedString(160),
+  slug: optionalSlugSchema,
   excerpt: optionalTrimmedString(600),
   content: z
     .string()

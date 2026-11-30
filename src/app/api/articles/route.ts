@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getAdminSessionFromRequest } from "@/lib/auth";
+import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
+import { CACHE_TAGS } from "@/lib/data";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize";
-import { estimateReadingTimeMinutes, generateSlug } from "@/lib/bengali";
+import {
+  estimateReadingTimeMinutes,
+  generateSlug,
+  sanitizeSlugInput,
+} from "@/lib/bengali";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { createArticleSchema } from "@/lib/validations";
 
@@ -29,7 +36,7 @@ const ARTICLE_LIST_SELECT = {
 } as const;
 
 async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<string> {
-  const cleanBase = baseSlug || `news-${Date.now().toString(36)}`;
+  const cleanBase = sanitizeSlugInput(baseSlug) || `news-${Date.now().toString(36)}`;
   let candidate = cleanBase;
   let counter = 2;
 
@@ -57,7 +64,7 @@ export async function GET(request: NextRequest) {
   const skip = (page - 1) * take;
 
   if (scope === "all") {
-    const session = await getAdminSessionFromRequest(request);
+    const session = await getVerifiedAdminSessionFromRequest(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -104,7 +111,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -133,10 +143,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const rawSlug = input.slug || generateSlug(input.title, "english");
-    const uniqueSlug = await ensureUniqueSlug(
-      rawSlug.replace(/\s+/g, "-").replace(/^-|-$/g, "")
-    );
+    const baseSlug = input.slug || generateSlug(input.title, "english");
+    const uniqueSlug = await ensureUniqueSlug(baseSlug);
 
     const excerpt =
       input.excerpt ||
@@ -147,42 +155,78 @@ export async function POST(request: NextRequest) {
     const publishedAt = published ? input.publishedAt ?? new Date() : null;
     const readingTimeMinutes = estimateReadingTimeMinutes(plainText);
 
-    const article = await prisma.$transaction(async (tx) => {
-      if (featured && published) {
-        await tx.article.updateMany({
-          where: { featured: true },
-          data: { featured: false },
+    const createWithSlug = async (slugToUse: string) =>
+      prisma.$transaction(async (tx) => {
+        if (featured && published) {
+          await tx.article.updateMany({
+            where: { featured: true },
+            data: { featured: false },
+          });
+        }
+        return tx.article.create({
+          data: {
+            title: input.title,
+            photocardLine1: input.photocardLine1 ?? null,
+            photocardLine2: input.photocardLine2 ?? null,
+            photocardSubtitle: input.photocardSubtitle ?? null,
+            slug: slugToUse,
+            excerpt,
+            content: sanitizedContent,
+            category: input.category,
+            sourceName: input.sourceName,
+            sourceUrl: input.sourceUrl ?? null,
+            featuredImage: input.featuredImage,
+            imageCaption: input.imageCaption ?? null,
+            published,
+            featured,
+            readingTimeMinutes,
+            publishedAt,
+            authorId: session.sub,
+          },
         });
-      }
-      return tx.article.create({
-        data: {
-          title: input.title,
-          photocardLine1: input.photocardLine1 ?? null,
-          photocardLine2: input.photocardLine2 ?? null,
-          photocardSubtitle: input.photocardSubtitle ?? null,
-          slug: uniqueSlug,
-          excerpt,
-          content: sanitizedContent,
-          category: input.category,
-          sourceName: input.sourceName,
-          sourceUrl: input.sourceUrl ?? null,
-          featuredImage: input.featuredImage,
-          imageCaption: input.imageCaption ?? null,
-          published,
-          featured,
-          readingTimeMinutes,
-          publishedAt,
-        },
       });
-    });
 
+    let article;
+    try {
+      article = await createWithSlug(uniqueSlug);
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        if (input.slug) {
+          return NextResponse.json(
+            { error: "এই স্লাগটি ইতিমধ্যে ব্যবহৃত হয়েছে। অনুগ্রহ করে ভিন্ন স্লাগ দিন।" },
+            { status: 409 }
+          );
+        }
+        const retrySlug = await ensureUniqueSlug(
+          `${uniqueSlug}-${Date.now().toString(36).slice(-4)}`
+        );
+        article = await createWithSlug(retrySlug);
+      } else {
+        throw err;
+      }
+    }
+
+    revalidateTag(CACHE_TAGS.articles, { expire: 0 });
     revalidatePath("/");
     revalidatePath(`/news/${article.slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[article.category].slug}`);
     revalidatePath("/sitemap.xml");
+    revalidatePath("/rss.xml");
 
     return NextResponse.json({ article }, { status: 201 });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return NextResponse.json(
+        { error: "এই স্লাগ বা কনস্ট্রেইন্টটি ইতিমধ্যে বিদ্যমান।" },
+        { status: 409 }
+      );
+    }
     console.error("Create article error:", error);
     return NextResponse.json(
       { error: "সংবাদ সংরক্ষণে সমস্যা হয়েছে।" },

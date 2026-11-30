@@ -186,7 +186,8 @@ export function PhotocardStudio({
       const res = await fetch("/api/market-rates");
       const data = await res.json();
       if (data?.rate) {
-        setMarket({
+        setMarket((prev) => ({
+          priceMode: prev.priceMode,
           dateLabelBn: data.rate.dateLabelBn,
           marketLocation: data.rate.marketLocation,
           redEggPrice: data.rate.redEggPrice,
@@ -205,7 +206,7 @@ export function PhotocardStudio({
           cockRetailPrice: data.rate.cockRetailPrice || data.rate.cockPrice,
           chickenUnit: data.rate.chickenUnit,
           note: data.rate.note || "",
-        });
+        }));
         setStatusMessage("সর্বশেষ বাজারদর সিঙ্ক করা হয়েছে।");
       }
     } catch {
@@ -289,19 +290,25 @@ export function PhotocardStudio({
   }
 
   const cardHeight = aspect === "1080x1350" ? 1350 : 1080;
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100";
+  const marketInputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100";
+  const marketRetailInputClass =
+    "w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900 dark:border-emerald-700/70 dark:bg-slate-800 dark:text-slate-100";
 
   return (
     <div className="space-y-5">
       {/* Studio Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setTemplate("news")}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
               template === "news"
-                ? "bg-slate-900 text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-slate-900 text-white dark:bg-orange-600"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             }`}
           >
             <Newspaper className="h-4 w-4" aria-hidden="true" />
@@ -313,8 +320,8 @@ export function PhotocardStudio({
             onClick={() => setTemplate("market-rate")}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
               template === "market-rate"
-                ? "bg-emerald-800 text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-emerald-800 text-white dark:bg-emerald-700"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             }`}
           >
             <TrendingUp className="h-4 w-4" aria-hidden="true" />
@@ -323,14 +330,14 @@ export function PhotocardStudio({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setAspect("1080x1080")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
                 aspect === "1080x1080"
-                  ? "bg-white text-orange-700 shadow-xs"
-                  : "text-slate-600"
+                  ? "bg-white text-orange-700 shadow-xs dark:bg-slate-900 dark:text-orange-300"
+                  : "text-slate-600 dark:text-slate-300"
               }`}
             >
               <Square className="h-3.5 w-3.5" aria-hidden="true" />
@@ -341,8 +348,8 @@ export function PhotocardStudio({
               onClick={() => setAspect("1080x1350")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
                 aspect === "1080x1350"
-                  ? "bg-white text-orange-700 shadow-xs"
-                  : "text-slate-600"
+                  ? "bg-white text-orange-700 shadow-xs dark:bg-slate-900 dark:text-orange-300"
+                  : "text-slate-600 dark:text-slate-300"
               }`}
             >
               <RectangleVertical className="h-3.5 w-3.5" aria-hidden="true" />
@@ -368,9 +375,9 @@ export function PhotocardStudio({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
         >
-          <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
           <span>{statusMessage}</span>
         </div>
       )}
@@ -382,10 +389,10 @@ export function PhotocardStudio({
           {template === "news" ? (
             <>
               {/* Article Auto-populate Selector */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                 <label
                   htmlFor="article-picker"
-                  className="mb-1.5 block text-sm font-bold text-slate-800"
+                  className="mb-1.5 block text-sm font-bold text-slate-800 dark:text-slate-200"
                 >
                   প্রকাশিত সংবাদ থেকে অটো-লোড করুন
                 </label>
@@ -393,7 +400,7 @@ export function PhotocardStudio({
                   id="article-picker"
                   value={selectedArticleId}
                   onChange={(e) => handleSelectArticle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
                   <option value="">-- কাস্টম ফটোকার্ড তৈরি করুন --</option>
                   {articles.map((art) => (
@@ -405,9 +412,9 @@ export function PhotocardStudio({
               </div>
 
               {/* Header & Headline Controls */}
-              <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
-                  <Sliders className="h-4 w-4 text-orange-600" aria-hidden="true" />
+              <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
+                  <Sliders className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
                   <span>হেডার ও শিরোনাম কন্ট্রোল</span>
                 </div>
 
@@ -415,7 +422,7 @@ export function PhotocardStudio({
                   <div>
                     <label
                       htmlFor="pc-source"
-                      className="mb-1 block text-xs font-bold text-slate-700"
+                      className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
                       সোর্সের নাম
                     </label>
@@ -427,7 +434,7 @@ export function PhotocardStudio({
                         setNews((p) => ({ ...p, sourceName: e.target.value }))
                       }
                       list="source-presets"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className={inputClass}
                     />
                     <datalist id="source-presets">
                       {SOURCE_PRESETS.map((src) => (
@@ -439,7 +446,7 @@ export function PhotocardStudio({
                   <div>
                     <label
                       htmlFor="pc-date"
-                      className="mb-1 block text-xs font-bold text-slate-700"
+                      className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
                       তারিখ (বাংলা)
                     </label>
@@ -450,7 +457,7 @@ export function PhotocardStudio({
                       onChange={(e) =>
                         setNews((p) => ({ ...p, dateLabelBn: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className={inputClass}
                     />
                   </div>
                 </div>
@@ -459,11 +466,11 @@ export function PhotocardStudio({
                   <div className="mb-1 flex items-center justify-between">
                     <label
                       htmlFor="pc-line1"
-                      className="text-xs font-bold text-slate-700"
+                      className="text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
                       লাইন ১ (সাদা বোল্ড টেক্সট)
                     </label>
-                    <span className="text-xs font-semibold text-slate-500">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {news.line1Size}px
                     </span>
                   </div>
@@ -474,7 +481,7 @@ export function PhotocardStudio({
                     onChange={(e) =>
                       setNews((p) => ({ ...p, headlineLine1: e.target.value }))
                     }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                    className={`${inputClass} font-semibold`}
                   />
                   <input
                     type="range"
@@ -496,11 +503,11 @@ export function PhotocardStudio({
                   <div className="mb-1 flex items-center justify-between">
                     <label
                       htmlFor="pc-line2"
-                      className="text-xs font-bold text-orange-700"
+                      className="text-xs font-bold text-orange-700 dark:text-orange-400"
                     >
                       লাইন ২ (কমলা হাইলাইট টেক্সট)
                     </label>
-                    <span className="text-xs font-semibold text-slate-500">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {news.line2Size}px
                     </span>
                   </div>
@@ -511,7 +518,7 @@ export function PhotocardStudio({
                     onChange={(e) =>
                       setNews((p) => ({ ...p, headlineLine2: e.target.value }))
                     }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                    className={`${inputClass} font-semibold`}
                   />
                   <input
                     type="range"
@@ -532,7 +539,7 @@ export function PhotocardStudio({
                 <div>
                   <label
                     htmlFor="pc-subtitle"
-                    className="mb-1 block text-xs font-bold text-slate-700"
+                    className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                   >
                     লাইন ৩ (ঐচ্ছিক উপ-শিরোনাম / বক্তা)
                   </label>
@@ -544,16 +551,16 @@ export function PhotocardStudio({
                     onChange={(e) =>
                       setNews((p) => ({ ...p, subtitle: e.target.value }))
                     }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
 
                 {/* Floating Pill Toggle & Input */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/70">
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="pc-show-pill"
-                      className="text-xs font-bold text-slate-800"
+                      className="text-xs font-bold text-slate-800 dark:text-slate-200"
                     >
                       ফ্লোটিং লাল পিল ব্যাজ দেখান
                     </label>
@@ -575,17 +582,17 @@ export function PhotocardStudio({
                       onChange={(e) =>
                         setNews((p) => ({ ...p, pillText: e.target.value }))
                       }
-                      className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"
+                      className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                   )}
                 </div>
               </div>
 
               {/* Photo Framing Controls */}
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                    <Move className="h-4 w-4 text-orange-600" aria-hidden="true" />
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+                  <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <Move className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
                     ছবি ও ফ্রেমিং (প্যান / জুম)
                   </span>
                   <button
@@ -593,7 +600,7 @@ export function PhotocardStudio({
                     onClick={() =>
                       setNews((p) => ({ ...p, panX: 0, panY: 0, zoom: 1 }))
                     }
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-orange-700"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-orange-700 dark:text-slate-300 dark:hover:text-orange-400"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>রিসেট</span>
@@ -601,7 +608,7 @@ export function PhotocardStudio({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800 hover:bg-orange-100">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800 hover:bg-orange-100 dark:border-orange-700/60 dark:bg-orange-950/60 dark:text-orange-300 dark:hover:bg-orange-900/60">
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{uploading ? "আপলোড হচ্ছে..." : "ছবি আপলোড করুন"}</span>
                     <input
@@ -619,13 +626,13 @@ export function PhotocardStudio({
                     onChange={(e) =>
                       setNews((p) => ({ ...p, imageUrl: e.target.value }))
                     }
-                    className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 pt-1">
                   <div>
-                    <div className="flex justify-between text-xs font-semibold text-slate-600">
+                    <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                       <span>ডান-বাম পজিশন (Pan X)</span>
                       <span>{news.panX.toFixed(0)}%</span>
                     </div>
@@ -643,7 +650,7 @@ export function PhotocardStudio({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-xs font-semibold text-slate-600">
+                    <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                       <span>উপর-নিচ পজিশন (Pan Y)</span>
                       <span>{news.panY.toFixed(0)}%</span>
                     </div>
@@ -661,7 +668,7 @@ export function PhotocardStudio({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-xs font-semibold text-slate-600">
+                    <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                       <span>জুম (Zoom)</span>
                       <span>{news.zoom.toFixed(2)}x</span>
                     </div>
@@ -682,24 +689,54 @@ export function PhotocardStudio({
             </>
           ) : (
             /* Market Rate Card Controls */
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span className="text-sm font-bold text-slate-900">
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+                <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   আজকের বাজারদর কার্ড ডাটা
                 </span>
                 <button
                   type="button"
                   onClick={handleSyncLatestMarketRate}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>সর্বশেষ দর সিঙ্ক</span>
                 </button>
               </div>
 
+              <div>
+                <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  কার্ডে কোন দর দেখাবেন?
+                </span>
+                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                  {(
+                    [
+                      { id: "both", label: "পাইকারি ও খুচরা" },
+                      { id: "wholesale", label: "শুধু পাইকারি" },
+                      { id: "retail", label: "শুধু খুচরা" },
+                    ] as const
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() =>
+                        setMarket((p) => ({ ...p, priceMode: mode.id }))
+                      }
+                      className={`rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+                        market.priceMode === mode.id
+                          ? "bg-white text-emerald-900 shadow-xs dark:bg-slate-900 dark:text-emerald-300"
+                          : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     তারিখ
                   </label>
                   <input
@@ -708,11 +745,11 @@ export function PhotocardStudio({
                     onChange={(e) =>
                       setMarket((p) => ({ ...p, dateLabelBn: e.target.value }))
                     }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     বাজার / অঞ্চল
                   </label>
                   <input
@@ -721,19 +758,19 @@ export function PhotocardStudio({
                     onChange={(e) =>
                       setMarket((p) => ({ ...p, marketLocation: e.target.value }))
                     }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-orange-200/80 bg-orange-50/40 p-2.5">
-                  <div className="mb-1.5 text-xs font-bold text-orange-800">
+                <div className="rounded-xl border border-orange-200/80 bg-orange-50/40 p-2.5 dark:border-orange-800/60 dark:bg-orange-950/25">
+                  <div className="mb-1.5 text-xs font-bold text-orange-800 dark:text-orange-300">
                     লাল ডিম
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                      <label className="mb-1 block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                         পাইকারি
                       </label>
                       <input
@@ -742,11 +779,11 @@ export function PhotocardStudio({
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, redEggPrice: e.target.value }))
                         }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketInputClass}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-emerald-800">
+                      <label className="mb-1 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400">
                         খুচরা
                       </label>
                       <input
@@ -758,19 +795,19 @@ export function PhotocardStudio({
                             redEggRetailPrice: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketRetailInputClass}
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-800/50">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
                     সাদা ডিম
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                      <label className="mb-1 block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                         পাইকারি
                       </label>
                       <input
@@ -782,11 +819,11 @@ export function PhotocardStudio({
                             whiteEggPrice: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketInputClass}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-emerald-800">
+                      <label className="mb-1 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400">
                         খুচরা
                       </label>
                       <input
@@ -798,7 +835,7 @@ export function PhotocardStudio({
                             whiteEggRetailPrice: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketRetailInputClass}
                       />
                     </div>
                   </div>
@@ -806,13 +843,13 @@ export function PhotocardStudio({
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800">
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/25">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
                     ব্রয়লার
                   </div>
                   <div className="space-y-1.5">
                     <div>
-                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600">
+                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         পাইকারি
                       </label>
                       <input
@@ -821,11 +858,11 @@ export function PhotocardStudio({
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, broilerPrice: e.target.value }))
                         }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketInputClass}
                       />
                     </div>
                     <div>
-                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800">
+                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400">
                         খুচরা
                       </label>
                       <input
@@ -837,19 +874,19 @@ export function PhotocardStudio({
                             broilerRetailPrice: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketRetailInputClass}
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800">
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/25">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
                     সোনালী
                   </div>
                   <div className="space-y-1.5">
                     <div>
-                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600">
+                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         পাইকারি
                       </label>
                       <input
@@ -858,11 +895,11 @@ export function PhotocardStudio({
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, sonaliPrice: e.target.value }))
                         }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketInputClass}
                       />
                     </div>
                     <div>
-                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800">
+                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400">
                         খুচরা
                       </label>
                       <input
@@ -874,19 +911,19 @@ export function PhotocardStudio({
                             sonaliRetailPrice: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketRetailInputClass}
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800">
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/25">
+                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
                     কক / ককরেল
                   </div>
                   <div className="space-y-1.5">
                     <div>
-                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600">
+                      <label className="mb-0.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         পাইকারি
                       </label>
                       <input
@@ -895,11 +932,11 @@ export function PhotocardStudio({
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, cockPrice: e.target.value }))
                         }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketInputClass}
                       />
                     </div>
                     <div>
-                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800">
+                      <label className="mb-0.5 block text-[11px] font-bold text-emerald-800 dark:text-emerald-400">
                         খুচরা
                       </label>
                       <input
@@ -911,7 +948,7 @@ export function PhotocardStudio({
                             cockRetailPrice: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+                        className={marketRetailInputClass}
                       />
                     </div>
                   </div>
@@ -919,7 +956,7 @@ export function PhotocardStudio({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   বিশেষ নোট
                 </label>
                 <textarea
@@ -928,23 +965,23 @@ export function PhotocardStudio({
                   onChange={(e) =>
                     setMarket((p) => ({ ...p, note: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
           )}
 
           {/* Branded Footer Trust Badges Editor */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <span className="text-sm font-bold text-slate-900">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 ফুটার ব্র্যান্ডিং ও ট্রাস্ট ব্যাজ
               </span>
               <button
                 type="button"
                 onClick={handleSaveBrandDefaults}
                 disabled={savingSettings}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{savingSettings ? "সেভ হচ্ছে..." : "ডিফল্ট সেভ"}</span>
@@ -952,7 +989,7 @@ export function PhotocardStudio({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 ফার্মের নাম
               </label>
               <input
@@ -961,13 +998,13 @@ export function PhotocardStudio({
                 onChange={(e) =>
                   setBrand((p) => ({ ...p, brandName: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   ব্যাজ ১
                 </label>
                 <input
@@ -976,11 +1013,11 @@ export function PhotocardStudio({
                   onChange={(e) =>
                     setBrand((p) => ({ ...p, badge1Text: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   ব্যাজ ২
                 </label>
                 <input
@@ -989,11 +1026,11 @@ export function PhotocardStudio({
                   onChange={(e) =>
                     setBrand((p) => ({ ...p, badge2Text: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   ব্যাজ ৩
                 </label>
                 <input
@@ -1002,7 +1039,7 @@ export function PhotocardStudio({
                   onChange={(e) =>
                     setBrand((p) => ({ ...p, badge3Text: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -1011,13 +1048,13 @@ export function PhotocardStudio({
 
         {/* Live Photocard Preview Column */}
         <div className="lg:col-span-7">
-          <div className="sticky top-20 rounded-2xl border border-slate-200 bg-slate-900/5 p-4 sm:p-5">
+          <div className="sticky top-20 rounded-2xl border border-slate-200 bg-slate-900/5 p-4 dark:border-slate-800 dark:bg-slate-900/80 sm:p-5">
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 লাইভ প্রিভিউ ({aspect === "1080x1350" ? "১০৮০ × ১৩৫০ পোর্ট্রেট" : "১০৮০ × ১০৮০ স্কয়ার"})
               </span>
               {template === "news" && (
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   টিপস: ছবির উপর ড্র্যাগ করে পজিশন ঠিক করুন
                 </span>
               )}
@@ -1025,7 +1062,7 @@ export function PhotocardStudio({
 
             <div
               ref={previewWrapRef}
-              className="mx-auto w-full max-w-[580px] overflow-hidden rounded-xl shadow-2xl ring-1 ring-slate-900/15"
+              className="mx-auto w-full max-w-[580px] overflow-hidden rounded-xl shadow-2xl ring-1 ring-slate-900/15 dark:ring-white/10"
               style={{
                 height: `${Math.round(cardHeight * previewScale)}px`,
               }}

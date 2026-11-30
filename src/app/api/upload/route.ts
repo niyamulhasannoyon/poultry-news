@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSessionFromRequest } from "@/lib/auth";
+import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
+import { getClientIp, recordRateLimitAttempt } from "@/lib/rate-limit";
 import {
   uploadImageToStorage,
   type AllowedImageExtension,
 } from "@/lib/storage";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const UPLOAD_WINDOW_SECONDS = 10 * 60; // 10 minutes
+const MAX_UPLOADS_PER_WINDOW = 30;
 
 function detectImageExtension(buffer: Buffer): AllowedImageExtension | null {
   if (buffer.length < 12) return null;
@@ -39,9 +43,28 @@ function detectImageExtension(buffer: Buffer): AllowedImageExtension | null {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const rateKey = `upload:${session.sub}:${getClientIp(request)}`;
+  const rate = await recordRateLimitAttempt(
+    rateKey,
+    MAX_UPLOADS_PER_WINDOW,
+    UPLOAD_WINDOW_SECONDS
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "অনেকগুলো ছবি আপলোড হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSeconds) },
+      }
+    );
   }
 
   try {

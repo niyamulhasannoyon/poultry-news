@@ -17,13 +17,15 @@ enum ArticleCategory {
 }
 
 model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
-  passwordHash String   @map("password_hash")
-  role         String   @default("ADMIN")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  passwordHash String    @map("password_hash")
+  role         String    @default("ADMIN")
+  tokenVersion Int       @default(0) @map("token_version")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  articles     Article[]
 
   @@map("admin_users")
 }
@@ -46,12 +48,15 @@ model Article {
   featured           Boolean         @default(false)
   readingTimeMinutes Int             @default(2) @map("reading_time_minutes")
   publishedAt        DateTime?       @map("published_at") @db.Timestamptz(6)
+  authorId           String?         @map("author_id")
+  author             AdminUser?      @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([published, publishedAt(sort: Desc)])
   @@index([category, published, publishedAt(sort: Desc)])
   @@index([featured, published])
+  @@index([authorId])
   @@map("articles")
 }
 

@@ -1,23 +1,201 @@
 @import "tailwindcss";
 
+@custom-variant dark {
+  &:where(:root:has(> head > meta[name="color-scheme"][content="dark"]) *) {
+    @slot;
+  }
+  &:where(:root:has(> head > meta[name="color-scheme"][content="dark"])) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(:has(> head > meta[name="color-scheme"][content="light"])) *) {
+      @slot;
+    }
+    &:where(:root:not(:has(> head > meta[name="color-scheme"][content="light"]))) {
+      @slot;
+    }
+  }
+}
+
 :root {
-  --background: #f8fafc;
-  --surface: #ffffff;
-  --foreground: #0f172a;
+  /* Raw light & dark palette tokens */
+  --bg-light: #f8fafc;
+  --bg-dark: #0b1120;
+  --surface-light: #ffffff;
+  --surface-dark: #0f172b;
+  --surface-muted-light: #f8fafc;
+  --surface-muted-dark: #1e293b;
+  --fg-light: #0f172a;
+  --fg-dark: #f1f5f9;
+  --fg-muted-light: #475569;
+  --fg-muted-dark: #94a3b8;
+  --border-light: #e2e8f0;
+  --border-dark: #1e293b;
+
+  --brand-emerald-light: #065f46;
+  --brand-emerald-dark: #34d399;
+  --brand-orange-light: #ea580c;
+  --brand-orange-dark: #fb923c;
+  --quote-bg-light: #fff7ed;
+  --quote-bg-dark: rgba(234, 88, 12, 0.12);
+  --quote-fg-light: #1e293b;
+  --quote-fg-dark: #e2e8f0;
+  --invalid-border-light: #dc2626;
+  --invalid-border-dark: #f87171;
+  --invalid-bg-light: #fef2f2;
+  --invalid-bg-dark: rgba(220, 38, 38, 0.14);
+  --backdrop-light: rgba(15, 23, 42, 0.58);
+  --backdrop-dark: rgba(2, 6, 23, 0.78);
+  --scrollbar-track-light: #f1f5f9;
+  --scrollbar-track-dark: #0f172a;
+  --scrollbar-thumb-light: #94a3b8;
+  --scrollbar-thumb-dark: #475569;
+
+  /* Active tokens with fallback for browsers without light-dark() */
+  --background: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-muted: var(--surface-muted-light);
+  --foreground: var(--fg-light);
+  --foreground-muted: var(--fg-muted-light);
+  --border-color: var(--border-light);
   --brand-emerald: #065f46;
   --brand-orange: #ea580c;
   --brand-amber: #f97316;
-  --accent-color: #ea580c;
-  --focus-color: #065f46;
+  --prose-heading: var(--brand-emerald-light);
+  --prose-link: var(--brand-orange-light);
+  --prose-quote-bg: var(--quote-bg-light);
+  --prose-quote-fg: var(--quote-fg-light);
+  --invalid-border: var(--invalid-border-light);
+  --invalid-bg: var(--invalid-bg-light);
+  --dialog-backdrop: var(--backdrop-light);
+  --accent-color: var(--brand-orange-light);
+  --focus-color: var(--brand-emerald-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --nav-active-bg: #ffffff;
+  --nav-active-fg: #c2410c;
+  --nav-active-border: #fed7aa;
+
   --font-editorial:
-    var(--font-noto-serif-bengali), var(--font-tiro-bangla), "SolaimanLipi",
-    "Kalpurush", "Noto Serif Bengali", Georgia, serif;
+    var(--font-noto-serif-bengali), "SolaimanLipi", "Kalpurush",
+    "Noto Serif Bengali", Georgia, serif;
+
+  /* Follow system preference by default; <meta name="color-scheme"> overrides below */
+  color-scheme: light dark;
+  accent-color: var(--accent-color);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  @media (prefers-color-scheme: dark) {
+    --background: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-muted: var(--surface-muted-dark);
+    --foreground: var(--fg-dark);
+    --foreground-muted: var(--fg-muted-dark);
+    --border-color: var(--border-dark);
+    --prose-heading: var(--brand-emerald-dark);
+    --prose-link: var(--brand-orange-dark);
+    --prose-quote-bg: var(--quote-bg-dark);
+    --prose-quote-fg: var(--quote-fg-dark);
+    --invalid-border: var(--invalid-border-dark);
+    --invalid-bg: var(--invalid-bg-dark);
+    --dialog-backdrop: var(--backdrop-dark);
+    --accent-color: var(--brand-orange-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --nav-active-bg: #1e293b;
+    --nav-active-fg: #fdba74;
+    --nav-active-border: rgba(234, 88, 12, 0.45);
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --background: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-muted: var(--surface-muted-dark);
+    --foreground: var(--fg-dark);
+    --foreground-muted: var(--fg-muted-dark);
+    --border-color: var(--border-dark);
+    --prose-heading: var(--brand-emerald-dark);
+    --prose-link: var(--brand-orange-dark);
+    --prose-quote-bg: var(--quote-bg-dark);
+    --prose-quote-fg: var(--quote-fg-dark);
+    --invalid-border: var(--invalid-border-dark);
+    --invalid-bg: var(--invalid-bg-dark);
+    --dialog-backdrop: var(--backdrop-dark);
+    --accent-color: var(--brand-orange-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --nav-active-bg: #1e293b;
+    --nav-active-fg: #fdba74;
+    --nav-active-border: rgba(234, 88, 12, 0.45);
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --background: var(--bg-light);
+    --surface: var(--surface-light);
+    --surface-muted: var(--surface-muted-light);
+    --foreground: var(--fg-light);
+    --foreground-muted: var(--fg-muted-light);
+    --border-color: var(--border-light);
+    --prose-heading: var(--brand-emerald-light);
+    --prose-link: var(--brand-orange-light);
+    --prose-quote-bg: var(--quote-bg-light);
+    --prose-quote-fg: var(--quote-fg-light);
+    --invalid-border: var(--invalid-border-light);
+    --invalid-bg: var(--invalid-bg-light);
+    --dialog-backdrop: var(--backdrop-light);
+    --accent-color: var(--brand-orange-light);
+    --scrollbar-track: var(--scrollbar-track-light);
+    --scrollbar-thumb: var(--scrollbar-thumb-light);
+    --nav-active-bg: #ffffff;
+    --nav-active-fg: #c2410c;
+    --nav-active-border: #fed7aa;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --background: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --foreground: light-dark(var(--fg-light), var(--fg-dark));
+    --foreground-muted: light-dark(var(--fg-muted-light), var(--fg-muted-dark));
+    --border-color: light-dark(var(--border-light), var(--border-dark));
+    --prose-heading: light-dark(var(--brand-emerald-light), var(--brand-emerald-dark));
+    --prose-link: light-dark(var(--brand-orange-light), var(--brand-orange-dark));
+    --prose-quote-bg: light-dark(var(--quote-bg-light), var(--quote-bg-dark));
+    --prose-quote-fg: light-dark(var(--quote-fg-light), var(--quote-fg-dark));
+    --invalid-border: light-dark(var(--invalid-border-light), var(--invalid-border-dark));
+    --invalid-bg: light-dark(var(--invalid-bg-light), var(--invalid-bg-dark));
+    --dialog-backdrop: light-dark(var(--backdrop-light), var(--backdrop-dark));
+    --accent-color: light-dark(var(--brand-orange-light), var(--brand-orange-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+    --nav-active-bg: light-dark(#ffffff, #1e293b);
+    --nav-active-fg: light-dark(#c2410c, #fdba74);
+    --nav-active-border: light-dark(#fed7aa, rgba(234, 88, 12, 0.45));
+  }
+}
+
+/* Legacy scrollbar fallback for WebKit/Blink browsers without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  :root::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  :root::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+
+  :root::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-hind-siliguri), var(--font-noto-bengali), "Hind Siliguri", system-ui, sans-serif;
+  --font-sans: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
   --font-heading: var(--font-editorial);
   --font-body: var(--font-editorial);
 }
@@ -25,7 +203,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-hind-siliguri), var(--font-noto-bengali), "Hind Siliguri", system-ui, sans-serif;
+  font-family: var(--font-hind-siliguri), "Hind Siliguri", system-ui, sans-serif;
   overflow-x: clip;
 }
 
@@ -39,6 +217,15 @@ body {
 
 .tabular-nums-bn {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Editorial typography balance & pretty wrapping (Bijoy-style newspaper serif) */
@@ -58,7 +245,7 @@ body {
   font-family: var(--font-editorial);
   font-size: clamp(1.0625rem, 1.02rem + 0.25vw, 1.15rem); /* 17px–18.4px */
   line-height: 1.9;
-  color: #0f172a;
+  color: var(--foreground);
 }
 
 .article-prose > * + * {
@@ -70,18 +257,18 @@ body {
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.38;
-  color: #065f46;
+  color: var(--prose-heading);
   margin-top: 2em;
   margin-bottom: 0.65em;
   padding-bottom: 0.35rem;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--border-color);
 }
 
 .article-prose h3 {
   font-family: var(--font-editorial);
   font-size: 1.25rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--foreground);
   margin-top: 1.6em;
 }
 
@@ -101,15 +288,15 @@ body {
 
 .article-prose blockquote {
   border-inline-start: 4px solid #ea580c;
-  background: #fff7ed;
+  background: var(--prose-quote-bg);
   padding: 1rem 1.25rem;
   border-radius: 0 0.5rem 0.5rem 0;
   font-weight: 500;
-  color: #1e293b;
+  color: var(--prose-quote-fg);
 }
 
 .article-prose a {
-  color: #ea580c;
+  color: var(--prose-link);
   text-decoration: underline;
   text-underline-offset: 3px;
   font-weight: 600;
@@ -123,18 +310,18 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(15, 23, 42, 0.58);
+  background-color: var(--dialog-backdrop);
   backdrop-filter: blur(2px);
 }
 
 /* Accessible post-interaction validation */
 :is(input, select, textarea):user-invalid {
-  border-color: #dc2626;
-  background-color: #fef2f2;
+  border-color: var(--invalid-border);
+  background-color: var(--invalid-bg);
 }
 
 input[type="checkbox"][switch] {
-  accent-color: #ea580c;
+  accent-color: var(--accent-color);
   cursor: pointer;
 }
 
@@ -144,7 +331,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #ea580c;
+  outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
 
@@ -163,4 +350,205 @@ textarea:focus-visible {
 /* Safe-area spacing for sticky mobile bottom share bar */
 .pb-safe-share {
   padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Responsive accessible data tables (per modern-web-guidance) */
+@layer components {
+  .market-table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(600px, 80vh);
+    container-type: inline-size;
+  }
+
+  .market-rate-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .market-rate-table thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  .market-rate-table thead th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 3;
+  }
+
+  .market-rate-table tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background-color: var(--surface);
+  }
+}
+
+@container (width < 600px) {
+  .market-rate-table,
+  .market-rate-table thead,
+  .market-rate-table tbody,
+  .market-rate-table tr,
+  .market-rate-table th,
+  .market-rate-table td {
+    display: block;
+  }
+
+  .market-rate-table thead {
+    display: none;
+  }
+
+  .market-rate-table tbody tr {
+    margin-block-end: 0.875rem;
+    border: 1px solid var(--border-color);
+    border-radius: 1rem;
+    overflow: hidden;
+    background-color: var(--surface);
+  }
+
+  .market-rate-table tbody tr:last-child {
+    margin-block-end: 0;
+  }
+
+  .market-rate-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    inset-inline-start: auto;
+    z-index: 2;
+    background-color: var(--surface-muted);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .market-rate-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-align: right;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .market-rate-table tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .market-rate-table tbody td::before {
+    font-weight: 700;
+    color: var(--foreground-muted);
+    font-size: 0.75rem;
+    text-align: left;
+  }
+
+  .market-rate-table tbody td:nth-child(2)::before {
+    content: var(--col-2, "") ": ";
+  }
+
+  .market-rate-table tbody td:nth-child(3)::before {
+    content: var(--col-3, "") ": ";
+  }
+
+  .market-rate-table tbody td:nth-child(4)::before {
+    content: var(--col-4, "") ": ";
+  }
+
+  .market-rate-table tbody td:nth-child(5)::before {
+    content: var(--col-5, "") ": ";
+  }
+
+  .market-rate-table tbody td:nth-child(6)::before {
+    content: var(--col-6, "") ": ";
+  }
+
+  .market-rate-table tbody td:nth-child(7)::before {
+    content: var(--col-7, "") ": ";
+  }
+}
+
+/* Responsive Admin Navbar (per modern-web-guidance navbar guide) */
+.admin-nav-row {
+  overflow: hidden;
+}
+
+.admin-nav-row > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.admin-menu-button {
+  anchor-name: --admin-menu-btn;
+}
+
+.admin-site-menu {
+  position: fixed;
+  inset: auto;
+  inset-block-start: 7.75rem;
+  inset-block-start: anchor(--admin-menu-btn bottom);
+  inset-inline-start: 1rem;
+  inline-size: min(85dvw, 20rem);
+  max-inline-size: calc(100dvw - 2rem);
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 9rem);
+  margin-block-start: 0.5rem;
+  padding: 0.5rem;
+  overflow: auto;
+  border-radius: 1rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface);
+  box-shadow: 0 20px 25px -5px rgb(15 23 42 / 0.16), 0 8px 10px -6px rgb(15 23 42 / 0.1);
+  display: grid;
+  gap: 0.25rem;
+  list-style: none;
+}
+
+.admin-site-menu:not(:is(:popover-open, .\:popover-open)) {
+  display: none;
+}
+
+.admin-header.is-measuring * {
+  transition: none !important;
+}
+
+.admin-header.is-wide .admin-menu-button {
+  display: none;
+}
+
+.admin-header.is-wide .admin-site-menu {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: auto;
+  max-block-size: none;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.admin-header.is-wide .admin-site-menu::backdrop {
+  display: none;
+}
+
+.admin-nav-link[aria-current="page"] {
+  background-color: var(--nav-active-bg);
+  color: var(--nav-active-fg);
+  box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.08);
+  border-color: var(--nav-active-border);
+  border-bottom-width: 2px;
+  border-bottom-color: #ea580c;
+}
+
+@media (forced-colors: active) {
+  .admin-nav-link[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

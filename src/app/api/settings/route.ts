@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getAdminSessionFromRequest } from "@/lib/auth";
-import { getStudioSettings } from "@/lib/data";
+import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
+import { CACHE_TAGS, getStudioSettings } from "@/lib/data";
 import { updateSettingsSchema } from "@/lib/validations";
 
 export async function GET() {
@@ -11,7 +12,10 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -56,6 +60,7 @@ export async function PUT(request: NextRequest) {
       },
     });
 
+    revalidateTag(CACHE_TAGS.settings, { expire: 0 });
     revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/admin/photocard");

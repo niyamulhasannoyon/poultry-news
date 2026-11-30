@@ -5,7 +5,6 @@ import {
   getArticleBySlug,
   getRelatedArticles,
   getStudioSettings,
-  getActiveMarketRate,
 } from "@/lib/data";
 import { getSiteUrl, resolveSiteAssetUrl } from "@/lib/site";
 import { ArticleDetailView } from "@/components/ArticleDetailView";
@@ -89,10 +88,9 @@ export default async function SingleArticlePage({
     notFound();
   }
 
-  const [relatedArticles, settings, marketRate] = await Promise.all([
+  const [relatedArticles, settings] = await Promise.all([
     getRelatedArticles(article.id, article.category, 3),
     getStudioSettings(),
-    getActiveMarketRate(),
   ]);
 
   return (
@@ -100,7 +98,6 @@ export default async function SingleArticlePage({
       article={article}
       relatedArticles={relatedArticles}
       settings={settings}
-      marketRate={marketRate}
     />
   );
 }

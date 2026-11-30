@@ -9,15 +9,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const now = new Date();
 
-  const articles = await prisma.article.findMany({
-    where: { published: true },
-    select: {
-      slug: true,
-      updatedAt: true,
-      publishedAt: true,
-    },
-    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
-  });
+  let articles: Array<{
+    slug: string;
+    updatedAt: Date;
+    publishedAt: Date | null;
+  }> = [];
+
+  try {
+    articles = await prisma.article.findMany({
+      where: { published: true },
+      select: {
+        slug: true,
+        updatedAt: true,
+        publishedAt: true,
+      },
+      orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
+      take: 5000,
+    });
+  } catch (error) {
+    console.error("Sitemap DB query failed, falling back to static entries:", error);
+  }
 
   const staticEntries: MetadataRoute.Sitemap = [
     {
@@ -35,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const articleEntries: MetadataRoute.Sitemap = articles.map((article) => ({
-    url: `${siteUrl}/news/${article.slug}`,
+    url: `${siteUrl}/news/${encodeURIComponent(article.slug)}`,
     lastModified: article.updatedAt ?? article.publishedAt ?? now,
     changeFrequency: "weekly",
     priority: 0.7,

@@ -1,6 +1,6 @@
 import React from "react";
 import { notFound, redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminNav } from "@/components/AdminNav";
 import { ArticleEditorForm } from "@/components/ArticleEditorForm";
@@ -13,7 +13,7 @@ export default async function EditArticlePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await getAdminSession();
+  const session = await getVerifiedAdminSession();
   if (!session) {
     redirect("/admin/login");
   }
@@ -30,11 +30,11 @@ export default async function EditArticlePage({
   const siteUrl = getSiteUrl();
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120]">
       <AdminNav adminName={session.name} />
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <div className="mb-5">
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             সংবাদ সম্পাদনা করুন
           </h1>
         </div>

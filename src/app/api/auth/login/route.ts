@@ -5,6 +5,7 @@ import {
   signAdminToken,
   verifyPassword,
 } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
 import { loginSchema } from "@/lib/validations";
 import {
   checkRateLimit,
@@ -16,8 +17,14 @@ import {
 const WINDOW_SECONDS = 15 * 60; // 15 minutes
 const MAX_ATTEMPTS_PER_IP_EMAIL = 5;
 const MAX_ATTEMPTS_PER_IP = 15;
+// Valid bcrypt hash ($2b$12$) used when user is not found to equalize login response timing
+const DUMMY_BCRYPT_HASH =
+  "$2b$12$C6UzMDM.H6dfI/f/IKcEeO6V/1vT8q/8aH4V.wT9rY/k8zW2yK8pC";
 
 export async function POST(request: NextRequest) {
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
   try {
     const rawBody = await request.json().catch(() => null);
     const parsed = loginSchema.safeParse(rawBody);
@@ -62,7 +69,10 @@ export async function POST(request: NextRequest) {
       where: { email },
     });
 
-    const valid = admin ? await verifyPassword(password, admin.passwordHash) : false;
+    const valid = await verifyPassword(
+      password,
+      admin?.passwordHash ?? DUMMY_BCRYPT_HASH
+    );
 
     if (!admin || !valid) {
       await Promise.all([
@@ -82,6 +92,7 @@ export async function POST(request: NextRequest) {
       email: admin.email,
       name: admin.name,
       role: admin.role,
+      tv: admin.tokenVersion,
     });
 
     const response = NextResponse.json({

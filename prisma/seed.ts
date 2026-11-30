@@ -200,23 +200,7 @@ async function main() {
   for (const article of sampleArticles) {
     await prisma.article.upsert({
       where: { slug: article.slug },
-      update: {
-        title: article.title,
-        photocardLine1: article.photocardLine1,
-        photocardLine2: article.photocardLine2,
-        photocardSubtitle: article.photocardSubtitle,
-        excerpt: article.excerpt,
-        content: article.content,
-        category: article.category,
-        sourceName: article.sourceName,
-        sourceUrl: article.sourceUrl,
-        featuredImage: article.featuredImage,
-        imageCaption: article.imageCaption,
-        published: article.published,
-        featured: article.featured,
-        readingTimeMinutes: article.readingTimeMinutes,
-        publishedAt: article.publishedAt,
-      },
+      update: {},
       create: article,
     });
   }

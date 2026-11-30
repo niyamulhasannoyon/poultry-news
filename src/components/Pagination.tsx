@@ -64,9 +64,9 @@ export function Pagination({
   return (
     <nav
       aria-label="পৃষ্ঠা নেভিগেশন"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
     >
-      <div className="text-xs font-semibold text-slate-600 tabular-nums-bn">
+      <div className="text-xs font-semibold text-slate-600 tabular-nums-bn dark:text-slate-300">
         পৃষ্ঠা {toBengaliNumber(currentPage)} / {toBengaliNumber(totalPages)}
       </div>
 
@@ -74,7 +74,7 @@ export function Pagination({
         {currentPage > 1 ? (
           <Link
             href={buildPageHref(basePath, currentPage - 1, queryParams)}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>পূর্ববর্তী</span>
@@ -82,7 +82,7 @@ export function Pagination({
         ) : (
           <span
             aria-disabled="true"
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-400"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-400 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-600"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>পূর্ববর্তী</span>
@@ -93,7 +93,7 @@ export function Pagination({
           item === "ellipsis" ? (
             <span
               key={`ellipsis-${idx}`}
-              className="px-2 text-xs font-bold text-slate-400"
+              className="px-2 text-xs font-bold text-slate-400 dark:text-slate-500"
             >
               …
             </span>
@@ -109,7 +109,7 @@ export function Pagination({
             <Link
               key={item}
               href={buildPageHref(basePath, item, queryParams)}
-              className="inline-flex min-w-[34px] items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-orange-300 hover:text-orange-700 tabular-nums-bn"
+              className="inline-flex min-w-[34px] items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-orange-300 hover:text-orange-700 tabular-nums-bn dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-orange-500/50 dark:hover:text-orange-400"
             >
               {toBengaliNumber(item)}
             </Link>
@@ -119,7 +119,7 @@ export function Pagination({
         {currentPage < totalPages ? (
           <Link
             href={buildPageHref(basePath, currentPage + 1, queryParams)}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <span>পরবর্তী</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function Pagination({
         ) : (
           <span
             aria-disabled="true"
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-400"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-400 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-600"
           >
             <span>পরবর্তী</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

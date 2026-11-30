@@ -30,12 +30,11 @@ import {
   resolveSiteAssetUrl,
 } from "@/lib/site";
 import { PortalHeader } from "@/components/PortalHeader";
-import { MarketRateTicker } from "@/components/MarketRateTicker";
 import { ArticleCard } from "@/components/ArticleCard";
 import { PortalFooter } from "@/components/PortalFooter";
 import { FacebookIcon } from "@/components/FacebookIcon";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [{ heroArticle, latestArticles, byCategory }, marketRate, settings] =
@@ -78,7 +77,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] dark:bg-[#0B1120]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -91,8 +90,6 @@ export default async function HomePage() {
         brandTagline={settings.brandTagline}
       />
 
-      <MarketRateTicker rate={marketRate} />
-
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-6 sm:px-6 sm:py-8">
         {/* Hero Lead Story + Daily Market Rate Board */}
         <section
@@ -102,7 +99,7 @@ export default async function HomePage() {
           {/* Featured Hero Card */}
           <div className="lg:col-span-8">
             {heroArticle ? (
-              <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+              <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <Link
                   href={`/news/${heroArticle.slug}`}
                   className="relative block aspect-[16/9] w-full overflow-hidden bg-slate-900"
@@ -111,7 +108,7 @@ export default async function HomePage() {
                     src={heroArticle.featuredImage}
                     alt={heroArticle.title}
                     fill
-                    sizes="(max-width: 1024px) 100vw, 840px"
+                    sizes="(max-width: 1024px) 100vw, 800px"
                     preload
                     unoptimized={!isOptimizableImageSrc(heroArticle.featuredImage)}
                     className="object-cover transition duration-500 group-hover:scale-[1.02]"
@@ -122,7 +119,7 @@ export default async function HomePage() {
                       শীর্ষ সংবাদ
                     </span>
                     <span
-                      className={`rounded-full border px-3 py-1 text-xs font-bold shadow-sm ${
+                      className={`rounded-full border px-3 py-1 text-xs font-bold shadow-sm backdrop-blur-xs ${
                         CATEGORY_BY_KEY[heroArticle.category].badgeClass
                       }`}
                     >
@@ -133,8 +130,8 @@ export default async function HomePage() {
 
                 <div className="flex flex-1 flex-col justify-between p-5 sm:p-7">
                   <div>
-                    <div className="mb-2.5 flex flex-wrap items-center gap-2.5 text-xs font-bold text-slate-600">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2.5 py-1 text-orange-800">
+                    <div className="mb-2.5 flex flex-wrap items-center gap-2.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2.5 py-1 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300">
                         <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
                         সোর্স: {heroArticle.sourceName}
                       </span>
@@ -143,27 +140,27 @@ export default async function HomePage() {
                           heroArticle.publishedAt ?? heroArticle.createdAt
                         )}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-emerald-800">
+                      <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-400">
                         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                         {formatReadingTimeBn(heroArticle.readingTimeMinutes)}
                       </span>
                     </div>
 
-                    <h1 className="editorial-heading text-2xl font-bold leading-snug text-slate-900 group-hover:text-orange-700 sm:text-3xl">
+                    <h1 className="editorial-heading text-2xl font-bold leading-snug text-slate-900 group-hover:text-orange-700 dark:text-slate-100 dark:group-hover:text-orange-400 sm:text-3xl">
                       <Link href={`/news/${heroArticle.slug}`}>
                         {heroArticle.title}
                       </Link>
                     </h1>
 
-                    <p className="font-body mt-3 text-[17px] leading-relaxed text-slate-700">
+                    <p className="font-body mt-3 text-[17px] leading-relaxed text-slate-700 dark:text-slate-300">
                       {heroArticle.excerpt}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
                     <Link
                       href={`/news/${heroArticle.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-orange-600"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500"
                     >
                       <span>পুরো প্রতিবেদন পড়ুন</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -172,7 +169,7 @@ export default async function HomePage() {
                 </div>
               </article>
             ) : (
-              <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-slate-500">
+              <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                 এখনো কোনো সংবাদ প্রকাশিত হয়নি।
               </div>
             )}
@@ -182,9 +179,9 @@ export default async function HomePage() {
           <aside
             id="market-board"
             aria-label="আজকের পাইকারি ও খুচরা বাজারদর বোর্ড"
-            className="flex flex-col overflow-hidden rounded-3xl border border-emerald-900/15 bg-white shadow-sm lg:col-span-4"
+            className="flex scroll-mt-36 flex-col overflow-hidden rounded-3xl border border-emerald-900/15 bg-white shadow-sm dark:border-emerald-800/40 dark:bg-slate-900 sm:scroll-mt-40 lg:col-span-4"
           >
-            <div className="bg-[#065F46] px-5 py-4 text-white">
+            <div className="bg-[#065F46] px-5 py-4 text-white dark:bg-[#044E3B]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-orange-400" aria-hidden="true" />
@@ -206,7 +203,7 @@ export default async function HomePage() {
                 <div className="space-y-4">
                   {/* Eggs */}
                   <div>
-                    <div className="mb-2 flex items-center justify-between text-xs font-bold text-slate-500">
+                    <div className="mb-2 flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
                       <span>ডিমের বাজার</span>
                       <span>({marketRate.eggUnit})</span>
                     </div>
@@ -216,32 +213,34 @@ export default async function HomePage() {
                           label: "লাল ডিম",
                           wholesale: marketRate.redEggPrice,
                           retail: marketRate.redEggRetailPrice,
-                          cardClass: "border-orange-200 bg-orange-50/70",
-                          priceClass: "text-orange-700",
+                          cardClass:
+                            "border-orange-200 bg-orange-50/70 dark:border-orange-800/60 dark:bg-orange-950/35",
+                          priceClass: "text-orange-700 dark:text-orange-400",
                         },
                         {
                           label: "সাদা ডিম",
                           wholesale: marketRate.whiteEggPrice,
                           retail: marketRate.whiteEggRetailPrice,
-                          cardClass: "border-slate-200 bg-slate-50",
-                          priceClass: "text-slate-900",
+                          cardClass:
+                            "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/70",
+                          priceClass: "text-slate-900 dark:text-slate-100",
                         },
                       ].map((egg) => (
                         <div
                           key={egg.label}
                           className={`rounded-2xl border p-3 ${egg.cardClass}`}
                         >
-                          <div className="text-xs font-bold text-slate-700">
+                          <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
                             {egg.label}
                           </div>
                           <div className={`mt-1 text-lg font-bold tabular-nums-bn ${egg.priceClass}`}>
-                            <span className="block text-[10px] font-semibold text-slate-500">
+                            <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                               পাইকারি
                             </span>
                             ৳ {egg.wholesale}
                           </div>
-                          <div className="mt-1.5 border-t border-slate-200/80 pt-1 text-sm font-bold text-emerald-800 tabular-nums-bn">
-                            <span className="text-[10px] font-semibold text-slate-500">
+                          <div className="mt-1.5 border-t border-slate-200/80 pt-1 text-sm font-bold text-emerald-800 tabular-nums-bn dark:border-slate-700/80 dark:text-emerald-400">
+                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                               খুচরা:{" "}
                             </span>
                             ৳ {egg.retail}
@@ -253,47 +252,47 @@ export default async function HomePage() {
 
                   {/* Chickens */}
                   <div>
-                    <div className="mb-2 flex items-center justify-between text-xs font-bold text-slate-500">
+                    <div className="mb-2 flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
                       <span>মুরগির বাজার</span>
                       <span>({marketRate.chickenUnit})</span>
                     </div>
-                    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70">
+                    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70 dark:divide-slate-700/80 dark:border-slate-700 dark:bg-slate-800/60">
                       {[
                         {
                           label: "ব্রয়লার মুরগি",
                           wholesale: marketRate.broilerPrice,
                           retail: marketRate.broilerRetailPrice,
-                          wholesaleClass: "text-emerald-800",
+                          wholesaleClass: "text-emerald-800 dark:text-emerald-400",
                         },
                         {
                           label: "সোনালী মুরগি",
                           wholesale: marketRate.sonaliPrice,
                           retail: marketRate.sonaliRetailPrice,
-                          wholesaleClass: "text-orange-700",
+                          wholesaleClass: "text-orange-700 dark:text-orange-400",
                         },
                         {
                           label: "কক / ককরেল",
                           wholesale: marketRate.cockPrice,
                           retail: marketRate.cockRetailPrice,
-                          wholesaleClass: "text-slate-900",
+                          wholesaleClass: "text-slate-900 dark:text-slate-100",
                         },
                       ].map((bird) => (
                         <div
                           key={bird.label}
                           className="flex items-center justify-between gap-2 px-4 py-2.5"
                         >
-                          <span className="text-sm font-bold text-slate-800">
+                          <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
                             {bird.label}
                           </span>
                           <div className="text-right tabular-nums-bn">
                             <div className={`text-sm font-bold ${bird.wholesaleClass}`}>
-                              <span className="text-[11px] font-semibold text-slate-500">
+                              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                 পাইকারি:{" "}
                               </span>
                               ৳ {bird.wholesale}
                             </div>
-                            <div className="text-xs font-bold text-slate-700">
-                              <span className="text-[11px] font-semibold text-slate-500">
+                            <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                 খুচরা:{" "}
                               </span>
                               ৳ {bird.retail}
@@ -305,23 +304,23 @@ export default async function HomePage() {
                   </div>
 
                   {marketRate.note && (
-                    <p className="rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950">
+                    <p className="rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950 dark:border dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200">
                       <strong>নোট:</strong> {marketRate.note}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 border-t border-slate-100 pt-3 text-center">
+                <div className="mt-4 border-t border-slate-100 pt-3 text-center dark:border-slate-800">
                   <Link
                     href="/category/market-rate"
-                    className="text-xs font-bold text-emerald-800 hover:text-orange-700"
+                    className="text-xs font-bold text-emerald-800 hover:text-orange-700 dark:text-emerald-400 dark:hover:text-orange-400"
                   >
-                    সব বাজারদর সংবাদ দেখুন →
+                    বিস্তারিত পাইকারি ও খুচরা দর দেখুন →
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="p-6 text-center text-sm text-slate-500">
+              <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
                 বাজারদর শীঘ্রই হালনাগাদ করা হবে।
               </div>
             )}
@@ -331,10 +330,10 @@ export default async function HomePage() {
         {/* Latest News Grid */}
         {latestArticles.length > 0 && (
           <section aria-labelledby="latest-news-heading" className="space-y-4">
-            <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2.5">
+            <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2.5 dark:border-slate-800">
               <h2
                 id="latest-news-heading"
-                className="flex items-center gap-2 text-xl font-bold text-slate-900 sm:text-2xl"
+                className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl"
               >
                 <span className="inline-block h-6 w-1.5 rounded-full bg-orange-600" aria-hidden="true" />
                 সর্বশেষ পোল্ট্রি সংবাদ
@@ -353,7 +352,7 @@ export default async function HomePage() {
         <section
           id="contact"
           aria-labelledby="akhi-promo-heading"
-          className="overflow-hidden rounded-3xl border border-emerald-800/20 bg-gradient-to-br from-[#065F46] via-[#064E3B] to-slate-950 text-white shadow-md"
+          className="scroll-mt-36 overflow-hidden rounded-3xl border border-emerald-800/20 bg-gradient-to-br from-[#065F46] via-[#064E3B] to-slate-950 text-white shadow-md dark:border-emerald-700/30 sm:scroll-mt-40"
         >
           <div className="grid grid-cols-1 items-center gap-6 p-6 sm:p-8 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-8">
@@ -436,8 +435,8 @@ export default async function HomePage() {
         <section aria-label="বিভাগভিত্তিক সংবাদ" className="space-y-8">
           {byCategory.map(({ category: cat, articles: catArticles }) => (
             <div key={cat.key} className="space-y-4">
-              <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
+              <div className="flex items-center justify-between border-b-2 border-slate-200 pb-2 dark:border-slate-800">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
                   <span
                     className="inline-block h-5 w-1.5 rounded-full"
                     style={{ backgroundColor: cat.accentHex }}
@@ -447,7 +446,7 @@ export default async function HomePage() {
                 </h2>
                 <Link
                   href={`/category/${cat.slug}`}
-                  className="text-xs font-bold text-orange-700 hover:underline"
+                  className="text-xs font-bold text-orange-700 hover:underline dark:text-orange-400"
                 >
                   সব {cat.labelBn} →
                 </Link>

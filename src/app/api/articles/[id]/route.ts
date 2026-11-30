@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getAdminSessionFromRequest } from "@/lib/auth";
+import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/csrf";
+import { CACHE_TAGS } from "@/lib/data";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize";
-import { estimateReadingTimeMinutes, generateSlug } from "@/lib/bengali";
+import {
+  estimateReadingTimeMinutes,
+  generateSlug,
+  sanitizeSlugInput,
+} from "@/lib/bengali";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { updateArticleSchema } from "@/lib/validations";
 
 async function ensureUniqueSlug(baseSlug: string, excludeId: string): Promise<string> {
-  const cleanBase = baseSlug || `news-${Date.now().toString(36)}`;
+  const cleanBase = sanitizeSlugInput(baseSlug) || `news-${Date.now().toString(36)}`;
   let candidate = cleanBase;
   let counter = 2;
 
@@ -30,14 +37,19 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const session = await getAdminSessionFromRequest(request);
-
   const article = await prisma.article.findUnique({
     where: { id },
   });
 
-  if (!article || (!article.published && !session)) {
+  if (!article) {
     return NextResponse.json({ error: "Article not found" }, { status: 404 });
+  }
+
+  if (!article.published) {
+    const session = await getVerifiedAdminSessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ error: "Article not found" }, { status: 404 });
+    }
   }
 
   return NextResponse.json({ article });
@@ -47,7 +59,10 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -92,10 +107,7 @@ export async function PATCH(
       input.slug !== undefined && input.slug !== null
         ? input.slug
         : existing.slug || generateSlug(title, "english");
-    const uniqueSlug = await ensureUniqueSlug(
-      rawSlug.replace(/\s+/g, "-").replace(/^-|-$/g, ""),
-      id
-    );
+    const uniqueSlug = await ensureUniqueSlug(rawSlug, id);
 
     const excerpt =
       input.excerpt !== undefined
@@ -160,15 +172,26 @@ export async function PATCH(
       });
     });
 
+    revalidateTag(CACHE_TAGS.articles, { expire: 0 });
     revalidatePath("/");
     revalidatePath(`/news/${existing.slug}`);
     revalidatePath(`/news/${updated.slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[existing.category].slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[updated.category].slug}`);
     revalidatePath("/sitemap.xml");
+    revalidatePath("/rss.xml");
 
     return NextResponse.json({ article: updated });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return NextResponse.json(
+        { error: "এই স্লাগটি ইতিমধ্যে ব্যবহৃত হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।" },
+        { status: 409 }
+      );
+    }
     console.error("Update article error:", error);
     return NextResponse.json(
       { error: "সংবাদ আপডেট করতে সমস্যা হয়েছে।" },
@@ -181,7 +204,10 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getAdminSessionFromRequest(request);
+  const csrfError = verifySameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const session = await getVerifiedAdminSessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -192,13 +218,21 @@ export async function DELETE(
       where: { id },
     });
 
+    revalidateTag(CACHE_TAGS.articles, { expire: 0 });
     revalidatePath("/");
     revalidatePath(`/news/${deleted.slug}`);
     revalidatePath(`/category/${CATEGORY_BY_KEY[deleted.category].slug}`);
     revalidatePath("/sitemap.xml");
+    revalidatePath("/rss.xml");
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return NextResponse.json({ error: "Article not found" }, { status: 404 });
+    }
     console.error("Delete article error:", error);
     return NextResponse.json(
       { error: "সংবাদ মুছে ফেলা যায়নি।" },

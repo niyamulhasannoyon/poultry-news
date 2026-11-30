@@ -1,14 +1,15 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedAdminSession } from "@/lib/auth";
 import { getStudioSettings } from "@/lib/data";
 import { AdminNav } from "@/components/AdminNav";
 import { StudioSettingsForm } from "@/components/StudioSettingsForm";
+import { ChangePasswordCard } from "@/components/ChangePasswordCard";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const session = await getAdminSession();
+  const session = await getVerifiedAdminSession();
   if (!session) {
     redirect("/admin/login");
   }
@@ -16,14 +17,14 @@ export default async function AdminSettingsPage() {
   const settings = await getStudioSettings();
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120]">
       <AdminNav adminName={session.name} />
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             পোর্টাল ও ফটোকার্ড স্টুডিও সেটিংস
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             পোর্টালের ব্র্যান্ড নাম, যোগাযোগ নম্বর, প্রোমো ব্যানার এবং ফটোকার্ড ট্রাস্ট ব্যাজ আপডেট করুন।
           </p>
         </div>
@@ -43,6 +44,8 @@ export default async function AdminSettingsPage() {
             contactLocation: settings.contactLocation,
           }}
         />
+
+        <ChangePasswordCard />
       </main>
     </div>
   );
