@@ -30,6 +30,9 @@ export const metadata: Metadata = {
   },
   description:
     "বাংলাদেশের নির্ভরযোগ্য পোল্ট্রি নিউজ পোর্টাল — দৈনিক ডিম ও মুরগির পাইকারি ও খুচরা বাজারদর, খামারি সফলতার গল্প, রোগ ও পরামর্শ এবং সরকারি উদ্যোগ।",
+  verification: {
+    google: "4mbgGQs3PoTcMTbCYLFypmE_u9bbwfwW4_F85kWGmXA",
+  },
   alternates: {
     types: {
       "application/rss+xml": "/rss.xml",
