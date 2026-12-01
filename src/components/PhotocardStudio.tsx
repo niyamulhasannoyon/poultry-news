@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Move,
+  X,
 } from "lucide-react";
 import {
   PhotocardCanvas,
@@ -744,19 +745,48 @@ export function PhotocardStudio({
           ) : (
             /* Market Rate Card Controls */
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
                 <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   আজকের বাজারদর কার্ড ডাটা
                 </span>
-                <button
-                  type="button"
-                  onClick={handleSyncLatestMarketRate}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>সর্বশেষ দর সিঙ্ক</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMarket((p) => ({
+                        ...p,
+                        redEggPrice: "",
+                        redEggRetailPrice: "",
+                        whiteEggPrice: "",
+                        whiteEggRetailPrice: "",
+                        broilerPrice: "",
+                        broilerRetailPrice: "",
+                        sonaliPrice: "",
+                        sonaliRetailPrice: "",
+                        cockPrice: "",
+                        cockRetailPrice: "",
+                        note: "",
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>সব খালি করুন</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSyncLatestMarketRate}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>সর্বশেষ দর সিঙ্ক</span>
+                  </button>
+                </div>
               </div>
+
+              <p className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-300">
+                যেকোনো পণ্য বা দর খালি রাখলে সেটি ফটোকার্ডে আসবে না এবং ডিজাইন স্বয়ংক্রিয়ভাবে মানিয়ে নেবে।
+              </p>
 
               <div>
                 <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -820,8 +850,26 @@ export function PhotocardStudio({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-orange-200/80 bg-orange-50/40 p-2.5 dark:border-orange-800/60 dark:bg-orange-950/25">
-                  <div className="mb-1.5 text-xs font-bold text-orange-800 dark:text-orange-300">
-                    লাল ডিম
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-bold text-orange-800 dark:text-orange-300">
+                      লাল ডিম
+                    </span>
+                    {(market.redEggPrice.trim() || market.redEggRetailPrice.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMarket((p) => ({
+                            ...p,
+                            redEggPrice: "",
+                            redEggRetailPrice: "",
+                          }))
+                        }
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                        <span>বাদ দিন</span>
+                      </button>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -830,6 +878,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.redEggPrice}
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, redEggPrice: e.target.value }))
@@ -843,6 +892,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.redEggRetailPrice}
                         onChange={(e) =>
                           setMarket((p) => ({
@@ -857,8 +907,26 @@ export function PhotocardStudio({
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-800/50">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
-                    সাদা ডিম
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      সাদা ডিম
+                    </span>
+                    {(market.whiteEggPrice.trim() || market.whiteEggRetailPrice.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMarket((p) => ({
+                            ...p,
+                            whiteEggPrice: "",
+                            whiteEggRetailPrice: "",
+                          }))
+                        }
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                        <span>বাদ দিন</span>
+                      </button>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -867,6 +935,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.whiteEggPrice}
                         onChange={(e) =>
                           setMarket((p) => ({
@@ -883,6 +952,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.whiteEggRetailPrice}
                         onChange={(e) =>
                           setMarket((p) => ({
@@ -899,8 +969,26 @@ export function PhotocardStudio({
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/25">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
-                    ব্রয়লার
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      ব্রয়লার
+                    </span>
+                    {(market.broilerPrice.trim() || market.broilerRetailPrice.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMarket((p) => ({
+                            ...p,
+                            broilerPrice: "",
+                            broilerRetailPrice: "",
+                          }))
+                        }
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                        <span>বাদ দিন</span>
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <div>
@@ -909,6 +997,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.broilerPrice}
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, broilerPrice: e.target.value }))
@@ -922,6 +1011,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.broilerRetailPrice}
                         onChange={(e) =>
                           setMarket((p) => ({
@@ -936,8 +1026,26 @@ export function PhotocardStudio({
                 </div>
 
                 <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/25">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
-                    সোনালী
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      সোনালী
+                    </span>
+                    {(market.sonaliPrice.trim() || market.sonaliRetailPrice.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMarket((p) => ({
+                            ...p,
+                            sonaliPrice: "",
+                            sonaliRetailPrice: "",
+                          }))
+                        }
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                        <span>বাদ দিন</span>
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <div>
@@ -946,6 +1054,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.sonaliPrice}
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, sonaliPrice: e.target.value }))
@@ -959,6 +1068,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.sonaliRetailPrice}
                         onChange={(e) =>
                           setMarket((p) => ({
@@ -973,8 +1083,26 @@ export function PhotocardStudio({
                 </div>
 
                 <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/25">
-                  <div className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
-                    কক / ককরেল
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      কক / ককরেল
+                    </span>
+                    {(market.cockPrice.trim() || market.cockRetailPrice.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMarket((p) => ({
+                            ...p,
+                            cockPrice: "",
+                            cockRetailPrice: "",
+                          }))
+                        }
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                        <span>বাদ দিন</span>
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <div>
@@ -983,6 +1111,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.cockPrice}
                         onChange={(e) =>
                           setMarket((p) => ({ ...p, cockPrice: e.target.value }))
@@ -996,6 +1125,7 @@ export function PhotocardStudio({
                       </label>
                       <input
                         type="text"
+                        placeholder="খালি রাখতে পারেন"
                         value={market.cockRetailPrice}
                         onChange={(e) =>
                           setMarket((p) => ({
