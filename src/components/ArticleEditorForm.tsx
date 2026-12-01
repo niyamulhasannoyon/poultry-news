@@ -88,11 +88,11 @@ export function ArticleEditorForm({
     initialArticle?.category ?? "POULTRY_NEWS"
   );
   const [sourceName, setSourceName] = useState(
-    initialArticle?.sourceName ?? "সমকাল"
+    initialArticle?.sourceName ?? ""
   );
   const [sourceUrl, setSourceUrl] = useState(initialArticle?.sourceUrl ?? "");
   const [featuredImage, setFeaturedImage] = useState(
-    initialArticle?.featuredImage ?? "/images/seed/broiler-farm-bd.jpg"
+    initialArticle?.featuredImage ?? ""
   );
   const [imageCaption, setImageCaption] = useState(
     initialArticle?.imageCaption ?? ""
@@ -741,9 +741,10 @@ export function ArticleEditorForm({
                   id="article-source"
                   type="text"
                   required
+                  placeholder="সোর্স লিখুন বা নিচ থেকে বাছাই করুন"
                   value={sourceName}
                   onChange={(e) => setSourceName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {SOURCE_PRESETS.map((preset) => (

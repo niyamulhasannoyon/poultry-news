@@ -52,8 +52,8 @@ describe("normalizeExternalImageUrl", () => {
   });
 
   it("preserves local paths, data/blob URLs, and direct CDN image URLs", () => {
-    expect(normalizeExternalImageUrl("/images/seed/broiler-farm-bd.jpg")).toBe(
-      "/images/seed/broiler-farm-bd.jpg"
+    expect(normalizeExternalImageUrl("/images/akhi-logo-og.png")).toBe(
+      "/images/akhi-logo-og.png"
     );
     expect(normalizeExternalImageUrl("data:image/png;base64,abc")).toBe(
       "data:image/png;base64,abc"

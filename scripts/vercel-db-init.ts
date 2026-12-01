@@ -86,7 +86,7 @@ async function main() {
   });
 
   try {
-    await seedPublicContent(prisma, { onlyIfEmpty: true });
+    await seedPublicContent(prisma);
 
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD?.trim();

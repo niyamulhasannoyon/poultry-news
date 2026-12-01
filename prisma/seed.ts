@@ -37,7 +37,7 @@ async function main() {
   await seedPublicContent(prisma);
 
   console.log(
-    "Seeded Akhi Poultry Farm database cleanly (4 articles, today's market rates, admin user, studio settings)."
+    "Initialized Akhi Poultry Farm database cleanly (admin user and studio settings)."
   );
 }
 

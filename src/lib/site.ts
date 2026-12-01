@@ -39,7 +39,7 @@ export function getSiteUrl(): string {
 export function resolveSiteAssetUrl(pathOrUrl: string): string {
   const trimmed = pathOrUrl.trim();
   if (!trimmed) {
-    return `${getSiteUrl()}/images/seed/broiler-farm-bd.jpg`;
+    return `${getSiteUrl()}/images/akhi-logo-og.png`;
   }
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed;

@@ -10,7 +10,7 @@ import {
 
 describe("validation schemas & URL guards", () => {
   it("accepts valid relative or https featuredImage URLs and rejects unsafe schemes", () => {
-    expect(isSafeFeaturedImageUrl("/images/seed/broiler-farm-bd.jpg")).toBe(true);
+    expect(isSafeFeaturedImageUrl("/images/akhi-logo-og.png")).toBe(true);
     expect(isSafeFeaturedImageUrl("https://res.cloudinary.com/demo/image/upload/v1/a.jpg")).toBe(true);
     expect(
       isSafeFeaturedImageUrl(`https://cdn.example.com/photo.jpg?token=${"a".repeat(1200)}`)
@@ -32,7 +32,7 @@ describe("validation schemas & URL guards", () => {
       title: "পোল্ট্রি বাজার প্রতিবেদন",
       content: "<p>বিস্তারিত সংবাদ বিবরণ</p>",
       sourceName: "সমকাল",
-      featuredImage: "/images/seed/broiler-farm-bd.jpg",
+      featuredImage: "/images/akhi-logo-og.png",
     };
 
     for (const badSlug of [

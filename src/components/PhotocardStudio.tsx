@@ -58,7 +58,7 @@ function buildNewsFromArticle(
   return {
     sourceName: article.sourceName || "আখি পোল্ট্রি ডেস্ক",
     dateLabelBn: formatBengaliDate(dateSource),
-    imageUrl: article.featuredImage || "/images/seed/broiler-farm-bd.jpg",
+    imageUrl: article.featuredImage || "",
     panX: 0,
     panY: 0,
     zoom: 1,
@@ -92,17 +92,17 @@ export function PhotocardStudio({
     matchedInitial
       ? buildNewsFromArticle(matchedInitial, initialBrand.defaultPillText)
       : {
-          sourceName: "সমকাল",
+          sourceName: "আখি পোল্ট্রি ডেস্ক",
           dateLabelBn: formatBengaliDate(new Date()),
-          imageUrl: "/images/seed/broiler-farm-bd.jpg",
+          imageUrl: "",
           panX: 0,
           panY: 0,
           zoom: 1,
           showPill: true,
           pillText: initialBrand.defaultPillText || "বিস্তারিত কমেন্টে",
-          headlineLine1: "শীতের আগে ব্রয়লার ও ফিডের বাজারে স্বস্তি,",
-          headlineLine2: "উৎপাদন খরচ কমার আশা খামারিদের",
-          subtitle: "পোল্ট্রি শিল্প সংশ্লিষ্টদের বাজার মূল্যায়ন",
+          headlineLine1: "",
+          headlineLine2: "",
+          subtitle: "",
           line1Size: 48,
           line2Size: 48,
         }
@@ -221,6 +221,8 @@ export function PhotocardStudio({
           note: data.rate.note || "",
         }));
         showStatus("সর্বশেষ বাজারদর সিঙ্ক করা হয়েছে।", "success");
+      } else {
+        showStatus("এখনো কোনো সক্রিয় বাজারদর প্রকাশিত হয়নি।", "error");
       }
     } catch {
       showStatus("বাজারদর সিঙ্ক করতে সমস্যা হয়েছে।", "error");
@@ -499,6 +501,7 @@ export function PhotocardStudio({
                   <input
                     id="pc-line1"
                     type="text"
+                    placeholder="সংবাদের শিরোনামের প্রথম অংশ লিখুন..."
                     value={news.headlineLine1}
                     onChange={(e) =>
                       setNews((p) => ({ ...p, headlineLine1: e.target.value }))
@@ -536,6 +539,7 @@ export function PhotocardStudio({
                   <input
                     id="pc-line2"
                     type="text"
+                    placeholder="শিরোনামের মূল বা হাইলাইট অংশ লিখুন..."
                     value={news.headlineLine2}
                     onChange={(e) =>
                       setNews((p) => ({ ...p, headlineLine2: e.target.value }))
@@ -804,6 +808,7 @@ export function PhotocardStudio({
                   </label>
                   <input
                     type="text"
+                    placeholder="যেমন: ঢাকা ও স্থানীয় বাজার"
                     value={market.marketLocation}
                     onChange={(e) =>
                       setMarket((p) => ({ ...p, marketLocation: e.target.value }))

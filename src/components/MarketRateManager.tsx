@@ -48,30 +48,30 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
   const [dateLabelBn, setDateLabelBn] = useState(
     formatBengaliDate(new Date())
   );
-  const [redEggPrice, setRedEggPrice] = useState(activeRate?.redEggPrice ?? "১১.৫০");
+  const [redEggPrice, setRedEggPrice] = useState(activeRate?.redEggPrice ?? "");
   const [redEggRetailPrice, setRedEggRetailPrice] = useState(
-    activeRate?.redEggRetailPrice ?? "১২.৫০"
+    activeRate?.redEggRetailPrice ?? ""
   );
-  const [whiteEggPrice, setWhiteEggPrice] = useState(activeRate?.whiteEggPrice ?? "১১.০০");
+  const [whiteEggPrice, setWhiteEggPrice] = useState(activeRate?.whiteEggPrice ?? "");
   const [whiteEggRetailPrice, setWhiteEggRetailPrice] = useState(
-    activeRate?.whiteEggRetailPrice ?? "১২.০০"
+    activeRate?.whiteEggRetailPrice ?? ""
   );
   const [eggUnit, setEggUnit] = useState(activeRate?.eggUnit ?? "টাকা / পিস");
-  const [broilerPrice, setBroilerPrice] = useState(activeRate?.broilerPrice ?? "১৭৫ - ১৮০");
+  const [broilerPrice, setBroilerPrice] = useState(activeRate?.broilerPrice ?? "");
   const [broilerRetailPrice, setBroilerRetailPrice] = useState(
-    activeRate?.broilerRetailPrice ?? "১৯৫ - ২০০"
+    activeRate?.broilerRetailPrice ?? ""
   );
-  const [sonaliPrice, setSonaliPrice] = useState(activeRate?.sonaliPrice ?? "২৯৫ - ৩১০");
+  const [sonaliPrice, setSonaliPrice] = useState(activeRate?.sonaliPrice ?? "");
   const [sonaliRetailPrice, setSonaliRetailPrice] = useState(
-    activeRate?.sonaliRetailPrice ?? "৩২০ - ৩৩৫"
+    activeRate?.sonaliRetailPrice ?? ""
   );
-  const [cockPrice, setCockPrice] = useState(activeRate?.cockPrice ?? "২৬০ - ২৭৫");
+  const [cockPrice, setCockPrice] = useState(activeRate?.cockPrice ?? "");
   const [cockRetailPrice, setCockRetailPrice] = useState(
-    activeRate?.cockRetailPrice ?? "২৮৫ - ৩০০"
+    activeRate?.cockRetailPrice ?? ""
   );
   const [chickenUnit, setChickenUnit] = useState(activeRate?.chickenUnit ?? "টাকা / কেজি");
   const [marketLocation, setMarketLocation] = useState(
-    activeRate?.marketLocation ?? "তেজগাঁও, কাপ্তানবাজার ও সারাদেশের গড়"
+    activeRate?.marketLocation ?? ""
   );
   const [note, setNote] = useState(activeRate?.note ?? "");
 
@@ -107,21 +107,19 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
     setEditingId(null);
     setEditingIsActive(false);
     setDateLabelBn(formatBengaliDate(new Date()));
-    setRedEggPrice(activeRate?.redEggPrice ?? "১১.৫০");
-    setRedEggRetailPrice(activeRate?.redEggRetailPrice ?? "১২.৫০");
-    setWhiteEggPrice(activeRate?.whiteEggPrice ?? "১১.০০");
-    setWhiteEggRetailPrice(activeRate?.whiteEggRetailPrice ?? "১২.০০");
+    setRedEggPrice(activeRate?.redEggPrice ?? "");
+    setRedEggRetailPrice(activeRate?.redEggRetailPrice ?? "");
+    setWhiteEggPrice(activeRate?.whiteEggPrice ?? "");
+    setWhiteEggRetailPrice(activeRate?.whiteEggRetailPrice ?? "");
     setEggUnit(activeRate?.eggUnit ?? "টাকা / পিস");
-    setBroilerPrice(activeRate?.broilerPrice ?? "১৭৫ - ১৮০");
-    setBroilerRetailPrice(activeRate?.broilerRetailPrice ?? "১৯৫ - ২০০");
-    setSonaliPrice(activeRate?.sonaliPrice ?? "২৯৫ - ৩১০");
-    setSonaliRetailPrice(activeRate?.sonaliRetailPrice ?? "৩২০ - ৩৩৫");
-    setCockPrice(activeRate?.cockPrice ?? "২৬০ - ২৭৫");
-    setCockRetailPrice(activeRate?.cockRetailPrice ?? "২৮৫ - ৩০০");
+    setBroilerPrice(activeRate?.broilerPrice ?? "");
+    setBroilerRetailPrice(activeRate?.broilerRetailPrice ?? "");
+    setSonaliPrice(activeRate?.sonaliPrice ?? "");
+    setSonaliRetailPrice(activeRate?.sonaliRetailPrice ?? "");
+    setCockPrice(activeRate?.cockPrice ?? "");
+    setCockRetailPrice(activeRate?.cockRetailPrice ?? "");
     setChickenUnit(activeRate?.chickenUnit ?? "টাকা / কেজি");
-    setMarketLocation(
-      activeRate?.marketLocation ?? "তেজগাঁও, কাপ্তানবাজার ও সারাদেশের গড়"
-    );
+    setMarketLocation(activeRate?.marketLocation ?? "");
     setNote(activeRate?.note ?? "");
     setErrorMsg(null);
   }
@@ -286,9 +284,10 @@ export function MarketRateManager({ activeRate, history }: MarketRateManagerProp
               id="mr-location"
               type="text"
               required
+              placeholder="যেমন: তেজগাঁও, কাপ্তানবাজার ও স্থানীয় বাজার"
               value={marketLocation}
               onChange={(e) => setMarketLocation(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
         </div>

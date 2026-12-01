@@ -66,7 +66,7 @@ interface PhotocardCanvasProps {
 
 function resolveCanvasImageUrl(rawUrl: string): string {
   const normalized = normalizeExternalImageUrl(rawUrl);
-  if (!normalized) return "/images/seed/broiler-farm-bd.jpg";
+  if (!normalized) return "";
   if (
     normalized.startsWith("/") ||
     normalized.startsWith("data:") ||
@@ -83,7 +83,7 @@ function resolveCanvasImageUrl(rawUrl: string): string {
     }
     return `/api/image-proxy?url=${encodeURIComponent(normalized)}`;
   }
-  return "/images/seed/broiler-farm-bd.jpg";
+  return "";
 }
 
 export function PhotocardCanvas({
@@ -215,36 +215,60 @@ export function PhotocardCanvas({
               position: "relative",
               width: "100%",
               height: `${photoHeight}px`,
+              background:
+                "radial-gradient(circle at 50% 42%, #132A1E 0%, #090D16 70%, #000000 100%)",
               backgroundColor: "#090D16",
               overflow: "hidden",
               flexShrink: 0,
               cursor: onPointerPan ? "grab" : "default",
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={displayImageSrc}
-              alt={news.headlineLine1 || "সংবাদ ছবি"}
-              crossOrigin="anonymous"
-              onLoad={() => {
-                if (failedSrc) setFailedSrc(null);
-                onImageLoad?.();
-              }}
-              onError={() => {
-                setFailedSrc(displayImageSrc);
-                onImageError?.();
-              }}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: "50% 50%",
-                transform: `translate(${news.panX}%, ${news.panY}%) scale(${news.zoom})`,
-                transformOrigin: "center center",
-                display: hasLoadError ? "none" : "block",
-                pointerEvents: "none",
-              }}
-            />
+            {displayImageSrc && !hasLoadError ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={displayImageSrc}
+                alt={news.headlineLine1 || "সংবাদ ছবি"}
+                crossOrigin="anonymous"
+                onLoad={() => {
+                  if (failedSrc) setFailedSrc(null);
+                  onImageLoad?.();
+                }}
+                onError={() => {
+                  setFailedSrc(displayImageSrc);
+                  onImageError?.();
+                }}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "50% 50%",
+                  transform: `translate(${news.panX}%, ${news.panY}%) scale(${news.zoom})`,
+                  transformOrigin: "center center",
+                  display: "block",
+                  pointerEvents: "none",
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "16px",
+                  color: "#94A3B8",
+                  textAlign: "center",
+                  padding: "40px",
+                }}
+              >
+                <AkhiLogo size={88} variant="light" plainImg />
+                <div style={{ fontSize: "24px", fontWeight: 700, color: "#E2E8F0" }}>
+                  {brand.brandName}
+                </div>
+              </div>
+            )}
 
             {/* Smooth lower-third vignette fading into Pure Black */}
             <div
@@ -348,406 +372,562 @@ export function PhotocardCanvas({
           </div>
         </div>
       ) : (
-        /* Bonus Template 2: Daily Market Rate Card (Wholesale + Retail) */
-        <div
-          style={{
-            flex: 1,
-            background:
-              "radial-gradient(circle at 85% 15%, rgba(234,88,12,0.22) 0%, rgba(6,95,70,0.24) 38%, #020617 82%)",
-            backgroundColor: "#020617",
-            padding: aspect === "1080x1350" ? "38px 46px 30px" : "22px 44px 18px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-          }}
-        >
-          {/* Market Hero Title */}
-          <div style={{ textAlign: "center" }}>
-            <div
-              style={{
-                display: "inline-block",
-                backgroundColor: "#065F46",
-                color: "#ECFDF5",
-                border: "2px solid #10B981",
-                borderRadius: "9999px",
-                padding: "5px 24px",
-                fontSize: "22px",
-                fontWeight: 700,
-                marginBottom: aspect === "1080x1350" ? "12px" : "8px",
-              }}
-            >
-              {market.priceMode === "wholesale"
-                ? "দৈনিক পাইকারি বাজারদর"
-                : market.priceMode === "retail"
-                  ? "দৈনিক খুচরা বাজারদর"
-                  : "দৈনিক পাইকারি ও খুচরা বাজারদর"}
-            </div>
-            <div
-              style={{
-                fontSize: aspect === "1080x1350" ? "54px" : "44px",
-                fontWeight: 700,
-                lineHeight: 1.2,
-                color: "#FFFFFF",
-              }}
-            >
-              আজকের <span style={{ color: "#F97316" }}>ডিম ও মুরগির</span> বাজারদর
-            </div>
-            <div
-              style={{
-                marginTop: "6px",
-                fontSize: "23px",
-                fontWeight: 500,
-                color: "#CBD5E1",
-              }}
-            >
-              {market.marketLocation}
-            </div>
-          </div>
+        /* Bonus Template 2: Daily Market Rate Card (Wholesale + Retail, Adaptive Layout) */
+        (() => {
+          const allEggs = [
+            {
+              label: "লাল ডিম",
+              wholesale: market.redEggPrice.trim(),
+              retail: market.redEggRetailPrice.trim(),
+              border: "#EA580C",
+              wholesaleColor: "#F97316",
+            },
+            {
+              label: "সাদা ডিম",
+              wholesale: market.whiteEggPrice.trim(),
+              retail: market.whiteEggRetailPrice.trim(),
+              border: "#E2E8F0",
+              wholesaleColor: "#FFFFFF",
+            },
+          ];
 
-          {/* Two Structured Price Cards */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: aspect === "1080x1350" ? "24px" : "14px",
-            }}
-          >
-            {/* Egg Section */}
+          const visibleEggs = allEggs.filter((egg) => {
+            if (market.priceMode === "wholesale") return egg.wholesale.length > 0;
+            if (market.priceMode === "retail") return egg.retail.length > 0;
+            return egg.wholesale.length > 0 || egg.retail.length > 0;
+          });
+
+          const allChickens = [
+            {
+              label: "ব্রয়লার",
+              wholesale: market.broilerPrice.trim(),
+              retail: market.broilerRetailPrice.trim(),
+              accent: "#F97316",
+              wholesaleColor: "#FFFFFF",
+            },
+            {
+              label: "সোনালী",
+              wholesale: market.sonaliPrice.trim(),
+              retail: market.sonaliRetailPrice.trim(),
+              accent: "#10B981",
+              wholesaleColor: "#F97316",
+            },
+            {
+              label: "কক / ককরেল",
+              wholesale: market.cockPrice.trim(),
+              retail: market.cockRetailPrice.trim(),
+              accent: "#FBBF24",
+              wholesaleColor: "#FFFFFF",
+            },
+          ];
+
+          const visibleChickens = allChickens.filter((bird) => {
+            if (market.priceMode === "wholesale") return bird.wholesale.length > 0;
+            if (market.priceMode === "retail") return bird.retail.length > 0;
+            return bird.wholesale.length > 0 || bird.retail.length > 0;
+          });
+
+          const hasEggs = visibleEggs.length > 0;
+          const hasChickens = visibleChickens.length > 0;
+          const sectionCount = (hasEggs ? 1 : 0) + (hasChickens ? 1 : 0);
+          const singleSectionOnly = sectionCount === 1;
+
+          const heroHighlight =
+            hasEggs && !hasChickens
+              ? "ডিমের"
+              : !hasEggs && hasChickens
+                ? "মুরগির"
+                : "ডিম ও মুরগির";
+
+          return (
             <div
               style={{
-                backgroundColor: "#0F172A",
-                border: "2px solid #334155",
-                borderRadius: "22px",
-                padding: aspect === "1080x1350" ? "24px 32px" : "16px 26px",
+                flex: 1,
+                background:
+                  "radial-gradient(circle at 85% 15%, rgba(234,88,12,0.22) 0%, rgba(6,95,70,0.24) 38%, #020617 82%)",
+                backgroundColor: "#020617",
+                padding: aspect === "1080x1350" ? "38px 46px 30px" : "22px 44px 18px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: sectionCount === 2 ? "space-between" : "center",
+                gap:
+                  sectionCount === 2
+                    ? undefined
+                    : aspect === "1080x1350"
+                      ? "36px"
+                      : "26px",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: aspect === "1080x1350" ? "16px" : "12px",
-                  borderBottom: "2px solid #1E293B",
-                  paddingBottom: "8px",
-                }}
-              >
-                <span style={{ fontSize: "28px", fontWeight: 700, color: "#FDBA74" }}>
-                  {market.priceMode === "wholesale"
-                    ? "ডিমের পাইকারি দর"
-                    : market.priceMode === "retail"
-                      ? "ডিমের খুচরা দর"
-                      : "ডিমের পাইকারি ও খুচরা দর"}
-                </span>
-                <span
+              {/* Market Hero Title */}
+              <div style={{ textAlign: "center" }}>
+                <div
                   style={{
-                    fontSize: "20px",
-                    fontWeight: 600,
-                    color: "#CBD5E1",
-                    backgroundColor: "#1E293B",
-                    padding: "4px 16px",
+                    display: "inline-block",
+                    backgroundColor: "#065F46",
+                    color: "#ECFDF5",
+                    border: "2px solid #10B981",
                     borderRadius: "9999px",
+                    padding: "5px 24px",
+                    fontSize: "22px",
+                    fontWeight: 700,
+                    marginBottom: aspect === "1080x1350" ? "12px" : "8px",
                   }}
                 >
-                  {market.eggUnit}
-                </span>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
-                {[
-                  {
-                    label: "লাল ডিম",
-                    wholesale: market.redEggPrice,
-                    retail: market.redEggRetailPrice,
-                    border: "#EA580C",
-                    wholesaleColor: "#F97316",
-                  },
-                  {
-                    label: "সাদা ডিম",
-                    wholesale: market.whiteEggPrice,
-                    retail: market.whiteEggRetailPrice,
-                    border: "#E2E8F0",
-                    wholesaleColor: "#FFFFFF",
-                  },
-                ].map((egg) => (
+                  {market.priceMode === "wholesale"
+                    ? "দৈনিক পাইকারি বাজারদর"
+                    : market.priceMode === "retail"
+                      ? "দৈনিক খুচরা বাজারদর"
+                      : "দৈনিক পাইকারি ও খুচরা বাজারদর"}
+                </div>
+                <div
+                  style={{
+                    fontSize: aspect === "1080x1350" ? "54px" : "44px",
+                    fontWeight: 700,
+                    lineHeight: 1.2,
+                    color: "#FFFFFF",
+                  }}
+                >
+                  আজকের <span style={{ color: "#F97316" }}>{heroHighlight}</span> বাজারদর
+                </div>
+                {market.marketLocation.trim() && (
                   <div
-                    key={egg.label}
                     style={{
-                      backgroundColor: "#1E293B",
-                      borderRadius: "16px",
-                      padding: aspect === "1080x1350" ? "18px 22px" : "13px 18px",
-                      borderLeft: `6px solid ${egg.border}`,
+                      marginTop: "6px",
+                      fontSize: "23px",
+                      fontWeight: 500,
+                      color: "#CBD5E1",
                     }}
                   >
-                    <div
-                      style={{
-                        fontSize: "24px",
-                        fontWeight: 700,
-                        color: "#F1F5F9",
-                        marginBottom: "8px",
-                      }}
-                    >
-                      {egg.label}
-                    </div>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns:
-                          market.priceMode === "both" ? "1fr 1fr" : "1fr",
-                        gap: "12px",
-                        alignItems: "end",
-                      }}
-                    >
-                      {market.priceMode !== "retail" && (
-                        <div>
-                          {market.priceMode === "both" && (
-                            <div
-                              style={{
-                                fontSize: "18px",
-                                fontWeight: 600,
-                                color: "#94A3B8",
-                              }}
-                            >
-                              পাইকারি
-                            </div>
-                          )}
-                          <div
-                            style={{
-                              fontSize:
-                                market.priceMode === "both"
-                                  ? aspect === "1080x1350"
-                                    ? "38px"
-                                    : "34px"
-                                  : "46px",
-                              fontWeight: 700,
-                              color: egg.wholesaleColor,
-                              lineHeight: 1.15,
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            ৳ {egg.wholesale}
-                          </div>
-                        </div>
-                      )}
-                      {market.priceMode !== "wholesale" && (
-                        <div
-                          style={
-                            market.priceMode === "both"
-                              ? {
-                                  borderLeft: "1px solid rgba(255,255,255,0.14)",
-                                  paddingLeft: "12px",
-                                }
-                              : undefined
-                          }
-                        >
-                          {market.priceMode === "both" && (
-                            <div
-                              style={{
-                                fontSize: "18px",
-                                fontWeight: 600,
-                                color: "#6EE7B7",
-                              }}
-                            >
-                              খুচরা
-                            </div>
-                          )}
-                          <div
-                            style={{
-                              fontSize:
-                                market.priceMode === "both"
-                                  ? aspect === "1080x1350"
-                                    ? "36px"
-                                    : "32px"
-                                  : "46px",
-                              fontWeight: 700,
-                              color: "#ECFDF5",
-                              lineHeight: 1.15,
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            ৳ {egg.retail}
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    {market.marketLocation}
                   </div>
-                ))}
+                )}
               </div>
-            </div>
 
-            {/* Chicken Section */}
-            <div
-              style={{
-                backgroundColor: "#0F172A",
-                border: "2px solid #065F46",
-                borderRadius: "22px",
-                padding: aspect === "1080x1350" ? "24px 32px" : "16px 26px",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: aspect === "1080x1350" ? "16px" : "12px",
-                  borderBottom: "2px solid #1E293B",
-                  paddingBottom: "8px",
-                }}
-              >
-                <span style={{ fontSize: "28px", fontWeight: 700, color: "#6EE7B7" }}>
-                  {market.priceMode === "wholesale"
-                    ? "মুরগির পাইকারি দর"
-                    : market.priceMode === "retail"
-                      ? "মুরগির খুচরা দর"
-                      : "মুরগির পাইকারি ও খুচরা দর"}
-                </span>
-                <span
+              {/* Structured Price Cards (Only Visible Sections & Items) */}
+              {sectionCount > 0 ? (
+                <div
                   style={{
-                    fontSize: "20px",
-                    fontWeight: 600,
-                    color: "#CBD5E1",
-                    backgroundColor: "#1E293B",
-                    padding: "4px 16px",
-                    borderRadius: "9999px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: aspect === "1080x1350" ? "24px" : "14px",
                   }}
                 >
-                  {market.chickenUnit}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                  gap: "14px",
-                }}
-              >
-                {[
-                  {
-                    label: "ব্রয়লার",
-                    wholesale: market.broilerPrice,
-                    retail: market.broilerRetailPrice,
-                    accent: "#F97316",
-                    wholesaleColor: "#FFFFFF",
-                  },
-                  {
-                    label: "সোনালী",
-                    wholesale: market.sonaliPrice,
-                    retail: market.sonaliRetailPrice,
-                    accent: "#10B981",
-                    wholesaleColor: "#F97316",
-                  },
-                  {
-                    label: "কক / ককরেল",
-                    wholesale: market.cockPrice,
-                    retail: market.cockRetailPrice,
-                    accent: "#FBBF24",
-                    wholesaleColor: "#FFFFFF",
-                  },
-                ].map((bird) => (
-                  <div
-                    key={bird.label}
-                    style={{
-                      backgroundColor: "#1E293B",
-                      borderRadius: "16px",
-                      padding: aspect === "1080x1350" ? "18px 18px" : "13px 16px",
-                      borderTop: `5px solid ${bird.accent}`,
-                    }}
-                  >
+                  {/* Egg Section */}
+                  {hasEggs && (
                     <div
                       style={{
-                        fontSize: "23px",
-                        fontWeight: 700,
-                        color: "#F1F5F9",
-                        marginBottom: "8px",
+                        backgroundColor: "#0F172A",
+                        border: "2px solid #334155",
+                        borderRadius: "22px",
+                        padding: singleSectionOnly
+                          ? aspect === "1080x1350"
+                            ? "30px 36px"
+                            : "24px 32px"
+                          : aspect === "1080x1350"
+                            ? "24px 32px"
+                            : "16px 26px",
                       }}
                     >
-                      {bird.label}
-                    </div>
-                    {market.priceMode !== "retail" && (
-                      <div>
-                        {market.priceMode === "both" && (
-                          <div style={{ fontSize: "17px", fontWeight: 600, color: "#94A3B8" }}>
-                            পাইকারি
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            fontSize:
-                              market.priceMode === "both"
-                                ? aspect === "1080x1350"
-                                  ? "33px"
-                                  : "29px"
-                                : "38px",
-                            fontWeight: 700,
-                            color: bird.wholesaleColor,
-                            lineHeight: 1.2,
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          ৳ {bird.wholesale}
-                        </div>
-                      </div>
-                    )}
-                    {market.priceMode !== "wholesale" && (
                       <div
-                        style={
-                          market.priceMode === "both"
-                            ? {
-                                marginTop: "8px",
-                                paddingTop: "8px",
-                                borderTop: "1px solid rgba(255,255,255,0.12)",
-                              }
-                            : undefined
-                        }
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: aspect === "1080x1350" ? "16px" : "12px",
+                          borderBottom: "2px solid #1E293B",
+                          paddingBottom: "8px",
+                        }}
                       >
-                        {market.priceMode === "both" && (
-                          <div style={{ fontSize: "17px", fontWeight: 600, color: "#6EE7B7" }}>
-                            খুচরা
-                          </div>
+                        <span style={{ fontSize: "28px", fontWeight: 700, color: "#FDBA74" }}>
+                          {market.priceMode === "wholesale"
+                            ? "ডিমের পাইকারি দর"
+                            : market.priceMode === "retail"
+                              ? "ডিমের খুচরা দর"
+                              : "ডিমের পাইকারি ও খুচরা দর"}
+                        </span>
+                        {market.eggUnit.trim() && (
+                          <span
+                            style={{
+                              fontSize: "20px",
+                              fontWeight: 600,
+                              color: "#CBD5E1",
+                              backgroundColor: "#1E293B",
+                              padding: "4px 16px",
+                              borderRadius: "9999px",
+                            }}
+                          >
+                            {market.eggUnit}
+                          </span>
                         )}
-                        <div
-                          style={{
-                            fontSize:
-                              market.priceMode === "both"
-                                ? aspect === "1080x1350"
-                                  ? "30px"
-                                  : "26px"
-                                : "38px",
-                            fontWeight: 700,
-                            color: "#ECFDF5",
-                            lineHeight: 1.2,
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          ৳ {bird.retail}
-                        </div>
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
 
-          {/* Optional market note */}
-          {market.note.trim() && (
-            <div
-              style={{
-                textAlign: "center",
-                fontSize: "21px",
-                fontWeight: 500,
-                color: "#CBD5E1",
-                backgroundColor: "rgba(15, 23, 42, 0.88)",
-                border: "1px solid #1E293B",
-                borderRadius: "14px",
-                padding: "10px 22px",
-                lineHeight: 1.35,
-              }}
-            >
-              {market.note}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns:
+                            visibleEggs.length === 1 ? "1fr" : "1fr 1fr",
+                          gap: "18px",
+                        }}
+                      >
+                        {visibleEggs.map((egg) => {
+                          const showWholesale =
+                            market.priceMode !== "retail" && egg.wholesale.length > 0;
+                          const showRetail =
+                            market.priceMode !== "wholesale" && egg.retail.length > 0;
+                          const twoCols = showWholesale && showRetail;
+                          const showModeLabels = market.priceMode === "both";
+
+                          return (
+                            <div
+                              key={egg.label}
+                              style={{
+                                backgroundColor: "#1E293B",
+                                borderRadius: "16px",
+                                padding: singleSectionOnly
+                                  ? "24px 28px"
+                                  : aspect === "1080x1350"
+                                    ? "18px 22px"
+                                    : "13px 18px",
+                                borderLeft: `6px solid ${egg.border}`,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  fontSize: singleSectionOnly ? "28px" : "24px",
+                                  fontWeight: 700,
+                                  color: "#F1F5F9",
+                                  marginBottom: "8px",
+                                }}
+                              >
+                                {egg.label}
+                              </div>
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: twoCols ? "1fr 1fr" : "1fr",
+                                  gap: "12px",
+                                  alignItems: "end",
+                                }}
+                              >
+                                {showWholesale && (
+                                  <div>
+                                    {showModeLabels && (
+                                      <div
+                                        style={{
+                                          fontSize: "18px",
+                                          fontWeight: 600,
+                                          color: "#94A3B8",
+                                        }}
+                                      >
+                                        পাইকারি
+                                      </div>
+                                    )}
+                                    <div
+                                      style={{
+                                        fontSize: twoCols
+                                          ? aspect === "1080x1350"
+                                            ? "38px"
+                                            : "34px"
+                                          : singleSectionOnly
+                                            ? "52px"
+                                            : "46px",
+                                        fontWeight: 700,
+                                        color: egg.wholesaleColor,
+                                        lineHeight: 1.15,
+                                        fontVariantNumeric: "tabular-nums",
+                                      }}
+                                    >
+                                      ৳ {egg.wholesale}
+                                    </div>
+                                  </div>
+                                )}
+                                {showRetail && (
+                                  <div
+                                    style={
+                                      twoCols
+                                        ? {
+                                            borderLeft: "1px solid rgba(255,255,255,0.14)",
+                                            paddingLeft: "12px",
+                                          }
+                                        : undefined
+                                    }
+                                  >
+                                    {showModeLabels && (
+                                      <div
+                                        style={{
+                                          fontSize: "18px",
+                                          fontWeight: 600,
+                                          color: "#6EE7B7",
+                                        }}
+                                      >
+                                        খুচরা
+                                      </div>
+                                    )}
+                                    <div
+                                      style={{
+                                        fontSize: twoCols
+                                          ? aspect === "1080x1350"
+                                            ? "36px"
+                                            : "32px"
+                                          : singleSectionOnly
+                                            ? "52px"
+                                            : "46px",
+                                        fontWeight: 700,
+                                        color: "#ECFDF5",
+                                        lineHeight: 1.15,
+                                        fontVariantNumeric: "tabular-nums",
+                                      }}
+                                    >
+                                      ৳ {egg.retail}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Chicken Section */}
+                  {hasChickens && (
+                    <div
+                      style={{
+                        backgroundColor: "#0F172A",
+                        border: "2px solid #065F46",
+                        borderRadius: "22px",
+                        padding: singleSectionOnly
+                          ? aspect === "1080x1350"
+                            ? "30px 36px"
+                            : "24px 32px"
+                          : aspect === "1080x1350"
+                            ? "24px 32px"
+                            : "16px 26px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: aspect === "1080x1350" ? "16px" : "12px",
+                          borderBottom: "2px solid #1E293B",
+                          paddingBottom: "8px",
+                        }}
+                      >
+                        <span style={{ fontSize: "28px", fontWeight: 700, color: "#6EE7B7" }}>
+                          {market.priceMode === "wholesale"
+                            ? "মুরগির পাইকারি দর"
+                            : market.priceMode === "retail"
+                              ? "মুরগির খুচরা দর"
+                              : "মুরগির পাইকারি ও খুচরা দর"}
+                        </span>
+                        {market.chickenUnit.trim() && (
+                          <span
+                            style={{
+                              fontSize: "20px",
+                              fontWeight: 600,
+                              color: "#CBD5E1",
+                              backgroundColor: "#1E293B",
+                              padding: "4px 16px",
+                              borderRadius: "9999px",
+                            }}
+                          >
+                            {market.chickenUnit}
+                          </span>
+                        )}
+                      </div>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns:
+                            visibleChickens.length === 1
+                              ? "1fr"
+                              : visibleChickens.length === 2
+                                ? "1fr 1fr"
+                                : "1fr 1fr 1fr",
+                          gap: visibleChickens.length === 3 ? "14px" : "18px",
+                        }}
+                      >
+                        {visibleChickens.map((bird) => {
+                          const showWholesale =
+                            market.priceMode !== "retail" && bird.wholesale.length > 0;
+                          const showRetail =
+                            market.priceMode !== "wholesale" && bird.retail.length > 0;
+                          const twoCols = showWholesale && showRetail;
+                          const showModeLabels = market.priceMode === "both";
+                          const horizontalPrices =
+                            visibleChickens.length === 1 && twoCols;
+
+                          return (
+                            <div
+                              key={bird.label}
+                              style={{
+                                backgroundColor: "#1E293B",
+                                borderRadius: "16px",
+                                padding:
+                                  visibleChickens.length === 1
+                                    ? "22px 26px"
+                                    : aspect === "1080x1350"
+                                      ? "18px 20px"
+                                      : "13px 16px",
+                                borderTop: `5px solid ${bird.accent}`,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  fontSize:
+                                    visibleChickens.length === 1 ? "28px" : "23px",
+                                  fontWeight: 700,
+                                  color: "#F1F5F9",
+                                  marginBottom: "8px",
+                                }}
+                              >
+                                {bird.label}
+                              </div>
+                              <div
+                                style={
+                                  horizontalPrices
+                                    ? {
+                                        display: "grid",
+                                        gridTemplateColumns: "1fr 1fr",
+                                        gap: "16px",
+                                        alignItems: "end",
+                                      }
+                                    : undefined
+                                }
+                              >
+                                {showWholesale && (
+                                  <div>
+                                    {showModeLabels && (
+                                      <div
+                                        style={{
+                                          fontSize: "17px",
+                                          fontWeight: 600,
+                                          color: "#94A3B8",
+                                        }}
+                                      >
+                                        পাইকারি
+                                      </div>
+                                    )}
+                                    <div
+                                      style={{
+                                        fontSize: twoCols
+                                          ? visibleChickens.length === 1
+                                            ? "42px"
+                                            : aspect === "1080x1350"
+                                              ? "33px"
+                                              : "29px"
+                                          : visibleChickens.length === 1
+                                            ? "48px"
+                                            : "38px",
+                                        fontWeight: 700,
+                                        color: bird.wholesaleColor,
+                                        lineHeight: 1.2,
+                                        fontVariantNumeric: "tabular-nums",
+                                      }}
+                                    >
+                                      ৳ {bird.wholesale}
+                                    </div>
+                                  </div>
+                                )}
+                                {showRetail && (
+                                  <div
+                                    style={
+                                      twoCols
+                                        ? horizontalPrices
+                                          ? {
+                                              borderLeft: "1px solid rgba(255,255,255,0.14)",
+                                              paddingLeft: "16px",
+                                            }
+                                          : {
+                                              marginTop: "8px",
+                                              paddingTop: "8px",
+                                              borderTop: "1px solid rgba(255,255,255,0.12)",
+                                            }
+                                        : undefined
+                                    }
+                                  >
+                                    {showModeLabels && (
+                                      <div
+                                        style={{
+                                          fontSize: "17px",
+                                          fontWeight: 600,
+                                          color: "#6EE7B7",
+                                        }}
+                                      >
+                                        খুচরা
+                                      </div>
+                                    )}
+                                    <div
+                                      style={{
+                                        fontSize: twoCols
+                                          ? visibleChickens.length === 1
+                                            ? "42px"
+                                            : aspect === "1080x1350"
+                                              ? "30px"
+                                              : "26px"
+                                          : visibleChickens.length === 1
+                                            ? "48px"
+                                            : "38px",
+                                        fontWeight: 700,
+                                        color: "#ECFDF5",
+                                        lineHeight: 1.2,
+                                        fontVariantNumeric: "tabular-nums",
+                                      }}
+                                    >
+                                      ৳ {bird.retail}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    backgroundColor: "rgba(15, 23, 42, 0.85)",
+                    border: "2px dashed #334155",
+                    borderRadius: "22px",
+                    padding: "46px 32px",
+                    textAlign: "center",
+                    color: "#94A3B8",
+                    fontSize: "24px",
+                    fontWeight: 600,
+                  }}
+                >
+                  যেকোনো পণ্যের দর লিখুন — খালি রাখা আইটেম কার্ডে আসবে না
+                </div>
+              )}
+
+              {/* Optional market note */}
+              {market.note.trim() && (
+                <div
+                  style={{
+                    textAlign: "center",
+                    fontSize: "21px",
+                    fontWeight: 500,
+                    color: "#CBD5E1",
+                    backgroundColor: "rgba(15, 23, 42, 0.88)",
+                    border: "1px solid #1E293B",
+                    borderRadius: "14px",
+                    padding: "10px 22px",
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {market.note}
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          );
+        })()
       )}
 
       {/* 3. Professional Broadcast-Style Editorial Footer */}
@@ -831,33 +1011,26 @@ export function PhotocardCanvas({
           }}
         />
 
-        {/* Right Trust Pills + Verified Contact Strip */}
+        {/* Right Trust Pills */}
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            justifyContent: "center",
-            gap: "8px",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: "10px",
             flex: 1,
+            flexWrap: "nowrap",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              gap: "10px",
-              flexWrap: "nowrap",
-            }}
-          >
-            {[
-              { text: brand.badge1Text, Icon: ShieldCheck, color: "#34D399" },
-              { text: brand.badge2Text, Icon: TrendingUp, color: "#FB923C" },
-              { text: brand.badge3Text, Icon: Award, color: "#FBBF24" },
-            ].map(({ text, Icon, color }) => (
+          {[
+            { text: brand.badge1Text, Icon: ShieldCheck, color: "#34D399" },
+            { text: brand.badge2Text, Icon: TrendingUp, color: "#FB923C" },
+            { text: brand.badge3Text, Icon: Award, color: "#FBBF24" },
+          ]
+            .filter(({ text }) => text.trim().length > 0)
+            .map(({ text, Icon, color }, idx) => (
               <div
-                key={text}
+                key={`${idx}-${text}`}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -865,7 +1038,7 @@ export function PhotocardCanvas({
                   backgroundColor: "rgba(255, 255, 255, 0.08)",
                   border: "1px solid rgba(255, 255, 255, 0.16)",
                   borderRadius: "9999px",
-                  padding: "6px 14px",
+                  padding: "7px 15px",
                   whiteSpace: "nowrap",
                 }}
               >
@@ -882,23 +1055,6 @@ export function PhotocardCanvas({
                 </span>
               </div>
             ))}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-              fontSize: "15px",
-              fontWeight: 600,
-              color: "#CBD5E1",
-              letterSpacing: "0.01em",
-            }}
-          >
-            <span>fb.com/akhipoultryfarm</span>
-            <span style={{ color: "#D7774A" }}>•</span>
-            <span>হটলাইন / হোয়াটসঅ্যাপ: +8801733919156</span>
-          </div>
         </div>
       </div>
     </div>

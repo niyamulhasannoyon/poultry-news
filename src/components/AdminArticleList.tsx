@@ -16,6 +16,8 @@ import {
   AlertCircle,
   CheckCircle2,
   FileEdit,
+  PlusCircle,
+  Newspaper,
 } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { formatBengaliDate } from "@/lib/bengali";
@@ -212,8 +214,31 @@ export function AdminArticleList({
       {/* Articles Table / List */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
         {articles.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-            কোনো সংবাদ পাওয়া যায়নি।
+          <div className="flex flex-col items-center justify-center gap-3 p-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              <Newspaper className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                {initialQuery || statusFilter !== "all"
+                  ? "এই ফিল্টারে কোনো সংবাদ পাওয়া যায়নি।"
+                  : "এখনো কোনো সংবাদ তৈরি করা হয়নি।"}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {initialQuery || statusFilter !== "all"
+                  ? "অনুসন্ধান শব্দ বা ফিল্টার পরিবর্তন করে আবার দেখুন।"
+                  : "নতুন পোল্ট্রি সংবাদ লিখতে ও প্রকাশ করতে নিচের বাটনে ক্লিক করুন।"}
+              </p>
+            </div>
+            {!initialQuery && statusFilter === "all" && (
+              <Link
+                href="/admin/articles/new"
+                className="mt-1 inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-orange-700"
+              >
+                <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                <span>নতুন সংবাদ লিখুন</span>
+              </Link>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-slate-200 dark:divide-slate-800">
