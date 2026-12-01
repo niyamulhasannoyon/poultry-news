@@ -202,7 +202,7 @@ describe("visitor analytics helpers", () => {
     expect(
       getHumanPathLabel("/poultry-news/100001", { "100001": "নতুন পোল্ট্রি সংবাদ" })
     ).toBe("নতুন পোল্ট্রি সংবাদ");
-    expect(getHumanPathLabel("/poultry-news/100001")).toBe("পোল্ট্রি সংবাদ • সংবাদ #১০০০০১");
+    expect(getHumanPathLabel("/poultry-news/100001")).toBe("পোল্ট্রি নিউজ • সংবাদ #১০০০০১");
 
     expect(isBotUserAgent("Mozilla/5.0 HeadlessChrome/125.0.0.0")).toBe(true);
     expect(isBotUserAgent("GPTBot/1.0")).toBe(true);

@@ -146,6 +146,35 @@ export function getDhakaStartOfTodayUtc(now = new Date()): Date {
   return new Date(startDhakaUtcMs - DHAKA_OFFSET_MS);
 }
 
+export async function getAdminVisitorOverview(): Promise<{
+  todayVisitsCount: number;
+  totalVisitsCount: number;
+  todayUniqueCount: number;
+  activeNowCount: number;
+}> {
+  const now = new Date();
+  const todayStart = getDhakaStartOfTodayUtc(now);
+  const activeCutoff = new Date(now.getTime() - 15 * 60 * 1000);
+
+  const [todayVisitsCount, totalVisitsCount, uniqueRows] = await Promise.all([
+    prisma.pageVisit.count({ where: { visitedAt: { gte: todayStart } } }),
+    prisma.pageVisit.count(),
+    prisma.$queryRaw<Array<{ today_unique: number; active_now: number }>>`
+      SELECT
+        COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${todayStart})::int AS today_unique,
+        COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${activeCutoff})::int AS active_now
+      FROM page_visits
+    `,
+  ]);
+
+  return {
+    todayVisitsCount,
+    totalVisitsCount,
+    todayUniqueCount: uniqueRows[0]?.today_unique ?? 0,
+    activeNowCount: uniqueRows[0]?.active_now ?? 0,
+  };
+}
+
 export function getRangeStartDate(range: AnalyticsRange, now = new Date()): Date | null {
   const todayStart = getDhakaStartOfTodayUtc(now);
   switch (range) {

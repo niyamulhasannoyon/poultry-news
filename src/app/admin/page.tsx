@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { PlusCircle, TrendingUp, Image as ImageIcon, BarChart3 } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { getVerifiedAdminSession } from "@/lib/auth";
-import { getDhakaStartOfTodayUtc } from "@/lib/analytics-data";
+import { getAdminVisitorOverview } from "@/lib/analytics-data";
 import { prisma } from "@/lib/prisma";
 import { getActiveMarketRate } from "@/lib/data";
 import { getSiteUrl } from "@/lib/site";
@@ -56,39 +56,26 @@ export default async function AdminDashboardPage({
       : {}),
   };
 
-  const todayStart = getDhakaStartOfTodayUtc();
-  const activeCutoff = new Date(Date.now() - 15 * 60 * 1000);
-
   const [
     totalCount,
     publishedCount,
     filteredCount,
     activeRate,
-    todayVisitsCount,
-    totalVisitsCount,
-    todayUniqueRows,
-    activeNowRows,
+    visitorOverview,
   ] = await Promise.all([
     prisma.article.count(),
     prisma.article.count({ where: { published: true } }),
     prisma.article.count({ where: listWhere }),
     getActiveMarketRate(),
-    prisma.pageVisit.count({ where: { visitedAt: { gte: todayStart } } }),
-    prisma.pageVisit.count(),
-    prisma.$queryRaw<Array<{ cnt: number }>>`
-      SELECT COUNT(DISTINCT visitor_id)::int AS cnt
-      FROM page_visits
-      WHERE visited_at >= ${todayStart}
-    `,
-    prisma.$queryRaw<Array<{ cnt: number }>>`
-      SELECT COUNT(DISTINCT visitor_id)::int AS cnt
-      FROM page_visits
-      WHERE visited_at >= ${activeCutoff}
-    `,
+    getAdminVisitorOverview(),
   ]);
 
-  const todayUniqueCount = todayUniqueRows[0]?.cnt ?? 0;
-  const activeNowCount = activeNowRows[0]?.cnt ?? 0;
+  const {
+    todayVisitsCount,
+    totalVisitsCount,
+    todayUniqueCount,
+    activeNowCount,
+  } = visitorOverview;
 
   const totalPages = Math.max(1, Math.ceil(filteredCount / ADMIN_PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
