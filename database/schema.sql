@@ -28,6 +28,10 @@ create table if not exists public.admin_users (
   updated_at timestamptz not null default now()
 );
 
+create sequence if not exists public.article_news_number_seq
+  start with 100001
+  increment by 1;
+
 create table if not exists public.articles (
   id text primary key,
   title text not null,
@@ -35,6 +39,7 @@ create table if not exists public.articles (
   photocard_line_2 text,
   photocard_subtitle text,
   slug text not null unique,
+  news_number integer,
   excerpt text not null,
   content text not null,
   category "ArticleCategory" not null default 'POULTRY_NEWS',
@@ -50,6 +55,9 @@ create table if not exists public.articles (
   created_at timestamptz(6) not null default now(),
   updated_at timestamptz(6) not null default now()
 );
+
+create unique index if not exists articles_news_number_key
+  on public.articles (news_number);
 
 create index if not exists articles_published_published_at_idx
   on public.articles (published, published_at desc);
@@ -146,6 +154,8 @@ create table if not exists public.page_visits (
   viewport_size text,
   language text,
   timezone text,
+  duration_seconds integer not null default 0,
+  max_scroll_pct integer not null default 0,
   visited_at timestamptz not null default now()
 );
 
@@ -154,6 +164,9 @@ create index if not exists page_visits_visited_at_idx
 
 create index if not exists page_visits_visitor_id_visited_at_idx
   on public.page_visits (visitor_id, visited_at desc);
+
+create index if not exists page_visits_session_id_visited_at_idx
+  on public.page_visits (session_id, visited_at desc);
 
 create index if not exists page_visits_path_visited_at_idx
   on public.page_visits (path, visited_at desc);

@@ -25,6 +25,7 @@ import {
 } from "@/lib/bengali";
 import {
   FACEBOOK_PAGE_URL,
+  getArticleHref,
   getSiteUrl,
   isOptimizableImageSrc,
   resolveSiteAssetUrl,
@@ -99,9 +100,12 @@ export default async function HomePage() {
           {/* Featured Hero Card */}
           <div className="lg:col-span-8">
             {heroArticle ? (
+              (() => {
+                const heroHref = getArticleHref(heroArticle);
+                return (
               <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <Link
-                  href={`/news/${heroArticle.slug}`}
+                  href={heroHref}
                   className="relative block aspect-[16/9] w-full overflow-hidden bg-slate-900"
                 >
                   <Image
@@ -147,7 +151,7 @@ export default async function HomePage() {
                     </div>
 
                     <h1 className="editorial-heading text-2xl font-bold leading-snug text-slate-900 group-hover:text-orange-700 dark:text-slate-100 dark:group-hover:text-orange-400 sm:text-3xl">
-                      <Link href={`/news/${heroArticle.slug}`}>
+                      <Link href={heroHref}>
                         {heroArticle.title}
                       </Link>
                     </h1>
@@ -159,7 +163,7 @@ export default async function HomePage() {
 
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
                     <Link
-                      href={`/news/${heroArticle.slug}`}
+                      href={heroHref}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500"
                     >
                       <span>পুরো প্রতিবেদন পড়ুন</span>
@@ -168,6 +172,8 @@ export default async function HomePage() {
                   </div>
                 </div>
               </article>
+                );
+              })()
             ) : unavailable ? (
               <div className="flex h-full flex-col items-center justify-center rounded-3xl border border-amber-200 bg-amber-50/70 p-10 text-center dark:border-amber-800/60 dark:bg-amber-950/30">
                 <h1 className="editorial-heading text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">

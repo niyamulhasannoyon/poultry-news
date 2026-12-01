@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getVerifiedAdminSession } from "@/lib/auth";
 import {
+  getArticleByNewsNumber,
   getArticleBySlug,
   getRelatedArticles,
   getStudioSettings,
@@ -30,7 +31,16 @@ export default async function AdminDraftPreviewPage({
   }
 
   const { slug } = await params;
-  const article = await getArticleBySlug(slug, { includeDrafts: true });
+  let article = null;
+  if (/^\d+$/.test(slug)) {
+    const newsNumber = Number(slug);
+    if (Number.isSafeInteger(newsNumber) && newsNumber > 0) {
+      article = await getArticleByNewsNumber(newsNumber, { includeDrafts: true });
+    }
+  }
+  if (!article) {
+    article = await getArticleBySlug(slug, { includeDrafts: true });
+  }
 
   if (!article) {
     notFound();

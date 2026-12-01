@@ -3,14 +3,15 @@ import { z } from "zod";
 import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/csrf";
 import {
+  deleteVisitorAnalyticsData,
   exportVisitorLogsCsv,
   getVisitorAnalyticsDashboard,
   getVisitorJourney,
   parseAnalyticsRange,
-  purgeOldPageVisits,
 } from "@/lib/analytics-data";
 
 const purgeAnalyticsQuerySchema = z.object({
+  mode: z.enum(["older", "demo", "all"]).default("older"),
   olderThanDays: z.coerce
     .number()
     .int("দিনসংখ্যা অবশ্যই পূর্ণসংখ্যা হতে হবে।")
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
     const device = sp.get("device")?.trim() || "all";
     const source = sp.get("source")?.trim() || "all";
     const query = sp.get("q")?.trim() || "";
+    const excludeLocalhost = sp.get("excludeLocalhost") === "true";
     const format = sp.get("format")?.trim().toLowerCase();
 
     if (format === "csv") {
@@ -52,6 +54,7 @@ export async function GET(request: NextRequest) {
         device,
         source,
         query,
+        excludeLocalhost,
       });
       return new NextResponse(csv, {
         status: 200,
@@ -71,6 +74,7 @@ export async function GET(request: NextRequest) {
       device,
       source,
       query,
+      excludeLocalhost,
       page,
       pageSize: 25,
     });
@@ -99,8 +103,12 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
-    const rawDays = request.nextUrl.searchParams.get("olderThanDays");
+    const sp = request.nextUrl.searchParams;
+    const rawMode = sp.get("mode");
+    const rawDays = sp.get("olderThanDays");
+
     const parsed = purgeAnalyticsQuerySchema.safeParse({
+      mode: rawMode === null || rawMode === "" ? undefined : rawMode,
       olderThanDays: rawDays === null || rawDays === "" ? undefined : rawDays,
     });
 
@@ -109,13 +117,17 @@ export async function DELETE(request: NextRequest) {
         {
           error:
             parsed.error.issues[0]?.message ||
-            "olderThanDays অবশ্যই ৭ থেকে ৩৬৫ এর মধ্যে হতে হবে।",
+            "অবৈধ প্যারামিটার দেওয়া হয়েছে।",
         },
         { status: 400 }
       );
     }
 
-    const result = await purgeOldPageVisits(parsed.data.olderThanDays);
+    const result = await deleteVisitorAnalyticsData({
+      mode: parsed.data.mode,
+      olderThanDays: parsed.data.olderThanDays,
+    });
+
     return NextResponse.json({
       ok: true,
       ...result,
@@ -123,7 +135,7 @@ export async function DELETE(request: NextRequest) {
   } catch (error) {
     console.error("Analytics DELETE error:", error);
     return NextResponse.json(
-      { error: "পুরোনো ভিজিটর লগ পরিষ্কার করা যায়নি।" },
+      { error: "ভিজিটর লগ পরিষ্কার করা যায়নি।" },
       { status: 500 }
     );
   }

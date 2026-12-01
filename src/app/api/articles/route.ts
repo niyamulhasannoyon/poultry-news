@@ -6,12 +6,9 @@ import { getVerifiedAdminSessionFromRequest } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/csrf";
 import { CACHE_TAGS } from "@/lib/data";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize";
-import {
-  estimateReadingTimeMinutes,
-  generateSlug,
-  sanitizeSlugInput,
-} from "@/lib/bengali";
+import { estimateReadingTimeMinutes } from "@/lib/bengali";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
+import { getArticleHref } from "@/lib/site";
 import { createArticleSchema } from "@/lib/validations";
 
 const ARTICLE_LIST_SELECT = {
@@ -21,6 +18,7 @@ const ARTICLE_LIST_SELECT = {
   photocardLine2: true,
   photocardSubtitle: true,
   slug: true,
+  newsNumber: true,
   excerpt: true,
   category: true,
   sourceName: true,
@@ -34,24 +32,6 @@ const ARTICLE_LIST_SELECT = {
   createdAt: true,
   updatedAt: true,
 } as const;
-
-async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<string> {
-  const cleanBase = sanitizeSlugInput(baseSlug) || `news-${Date.now().toString(36)}`;
-  let candidate = cleanBase;
-  let counter = 2;
-
-  while (true) {
-    const existing = await prisma.article.findUnique({
-      where: { slug: candidate },
-      select: { id: true },
-    });
-    if (!existing || existing.id === excludeId) {
-      return candidate;
-    }
-    candidate = `${cleanBase}-${counter}`;
-    counter += 1;
-  }
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -151,9 +131,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const baseSlug = input.slug || generateSlug(input.title, "english");
-    const uniqueSlug = await ensureUniqueSlug(baseSlug);
-
     const excerpt =
       input.excerpt ||
       plainText.slice(0, 180) + (plainText.length > 180 ? "…" : "");
@@ -163,63 +140,49 @@ export async function POST(request: NextRequest) {
     const publishedAt = published ? input.publishedAt ?? new Date() : null;
     const readingTimeMinutes = estimateReadingTimeMinutes(plainText);
 
-    const createWithSlug = async (slugToUse: string) =>
-      prisma.$transaction(async (tx) => {
-        if (featured && published) {
-          await tx.article.updateMany({
-            where: { featured: true },
-            data: { featured: false },
-          });
-        }
-        return tx.article.create({
-          data: {
-            title: input.title,
-            photocardLine1: input.photocardLine1 ?? null,
-            photocardLine2: input.photocardLine2 ?? null,
-            photocardSubtitle: input.photocardSubtitle ?? null,
-            slug: slugToUse,
-            excerpt,
-            content: sanitizedContent,
-            category: input.category,
-            sourceName: input.sourceName,
-            sourceUrl: input.sourceUrl ?? null,
-            featuredImage: input.featuredImage,
-            imageCaption: input.imageCaption ?? null,
-            published,
-            featured,
-            readingTimeMinutes,
-            publishedAt,
-            authorId: session.sub,
-          },
-        });
-      });
-
-    let article;
-    try {
-      article = await createWithSlug(uniqueSlug);
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === "P2002"
-      ) {
-        if (input.slug) {
-          return NextResponse.json(
-            { error: "এই স্লাগটি ইতিমধ্যে ব্যবহৃত হয়েছে। অনুগ্রহ করে ভিন্ন স্লাগ দিন।" },
-            { status: 409 }
-          );
-        }
-        const retrySlug = await ensureUniqueSlug(
-          `${uniqueSlug}-${Date.now().toString(36).slice(-4)}`
-        );
-        article = await createWithSlug(retrySlug);
-      } else {
-        throw err;
+    const article = await prisma.$transaction(async (tx) => {
+      const seqRows = await tx.$queryRaw<Array<{ next_id: number }>>`
+        SELECT nextval('article_news_number_seq')::int AS next_id
+      `;
+      const nextId = seqRows[0]?.next_id;
+      if (!nextId || !Number.isInteger(nextId)) {
+        throw new Error("Failed to allocate article news number from sequence.");
       }
-    }
+
+      if (featured && published) {
+        await tx.article.updateMany({
+          where: { featured: true },
+          data: { featured: false },
+        });
+      }
+
+      return tx.article.create({
+        data: {
+          title: input.title,
+          photocardLine1: input.photocardLine1 ?? null,
+          photocardLine2: input.photocardLine2 ?? null,
+          photocardSubtitle: input.photocardSubtitle ?? null,
+          slug: String(nextId),
+          newsNumber: nextId,
+          excerpt,
+          content: sanitizedContent,
+          category: input.category,
+          sourceName: input.sourceName,
+          sourceUrl: input.sourceUrl ?? null,
+          featuredImage: input.featuredImage,
+          imageCaption: input.imageCaption ?? null,
+          published,
+          featured,
+          readingTimeMinutes,
+          publishedAt,
+          authorId: session.sub,
+        },
+      });
+    });
 
     revalidateTag(CACHE_TAGS.articles, { expire: 0 });
     revalidatePath("/");
-    revalidatePath(`/news/${article.slug}`);
+    revalidatePath(getArticleHref(article));
     revalidatePath(`/category/${CATEGORY_BY_KEY[article.category].slug}`);
     revalidatePath("/sitemap.xml");
     revalidatePath("/rss.xml");

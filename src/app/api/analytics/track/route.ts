@@ -1,9 +1,11 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthSecretKey } from "@/lib/auth";
 import {
   classifyReferrer,
+  extractArticleNewsNumberFromPath,
   extractArticleSlugFromPath,
   extractGeoFromHeaders,
   isBotUserAgent,
@@ -12,10 +14,10 @@ import {
 } from "@/lib/analytics";
 import { verifySameOrigin } from "@/lib/csrf";
 import { getClientIp, recordRateLimitAttempt } from "@/lib/rate-limit";
-import { trackVisitSchema } from "@/lib/validations";
+import { trackEngagementSchema, trackVisitSchema } from "@/lib/validations";
 
 const RATE_LIMIT_WINDOW_SECONDS = 5 * 60;
-const MAX_EVENTS_PER_IP = 150;
+const MAX_EVENTS_PER_IP = 240;
 
 function computeIpHash(ip: string): string | null {
   if (!ip || ip === "unknown") return null;
@@ -47,6 +49,32 @@ export async function POST(request: NextRequest) {
 
   try {
     const rawBody = await request.json().catch(() => null);
+
+    // Handle engagement heartbeat / exit beacon updates
+    if (
+      rawBody &&
+      typeof rawBody === "object" &&
+      (rawBody as Record<string, unknown>).type === "engagement"
+    ) {
+      const parsedEng = trackEngagementSchema.safeParse(rawBody);
+      if (!parsedEng.success) {
+        return NextResponse.json({ ok: false, tracked: false }, { status: 400 });
+      }
+      const { visitId, visitorId, sessionId, durationSeconds, maxScrollPct } = parsedEng.data;
+      await prisma.$executeRaw(
+        Prisma.sql`
+          UPDATE page_visits
+          SET
+            duration_seconds = GREATEST(duration_seconds, ${durationSeconds}),
+            max_scroll_pct = GREATEST(max_scroll_pct, ${maxScrollPct})
+          WHERE id = ${visitId}
+            AND visitor_id = ${visitorId}
+            AND session_id = ${sessionId}
+        `
+      );
+      return NextResponse.json({ ok: true, updated: true });
+    }
+
     const parsed = trackVisitSchema.safeParse(rawBody);
     if (!parsed.success) {
       return NextResponse.json({ ok: false, tracked: false }, { status: 400 });
@@ -68,11 +96,24 @@ export async function POST(request: NextRequest) {
       currentHost,
       utmSource: data.utmSource,
       hasFbclid: data.hasFbclid,
+      hasGclid: data.hasGclid,
     });
 
-    const articleSlug = extractArticleSlugFromPath(data.path);
+    let articleSlug = extractArticleSlugFromPath(data.path);
+    const newsNumber = extractArticleNewsNumberFromPath(data.path);
+    if (newsNumber !== null) {
+      const matched = await prisma.article
+        .findUnique({
+          where: { newsNumber },
+          select: { slug: true },
+        })
+        .catch(() => null);
+      if (matched?.slug) {
+        articleSlug = matched.slug;
+      }
+    }
 
-    await prisma.pageVisit.create({
+    const created = await prisma.pageVisit.create({
       data: {
         visitorId: data.visitorId,
         sessionId: data.sessionId,
@@ -97,9 +138,13 @@ export async function POST(request: NextRequest) {
         language: data.language,
         timezone: data.timezone,
       },
+      select: { id: true },
     });
 
-    return NextResponse.json({ ok: true, tracked: true }, { status: 201 });
+    return NextResponse.json(
+      { ok: true, tracked: true, visitId: created.id },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Track visit error:", error);
     return NextResponse.json({ ok: false, tracked: false }, { status: 500 });

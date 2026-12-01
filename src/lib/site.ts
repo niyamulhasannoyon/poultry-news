@@ -1,6 +1,15 @@
+import type { ArticleCategory } from "@prisma/client";
+import { CATEGORY_BY_KEY } from "@/lib/categories";
+
 export const FACEBOOK_PAGE_URL = "https://www.facebook.com/akhipoultryfarm/";
 
 export const PRODUCTION_FALLBACK_SITE_URL = "https://akhipoultrynews.vercel.app";
+
+export interface ArticleUrlTarget {
+  slug: string;
+  category: ArticleCategory;
+  newsNumber?: number | null;
+}
 
 /**
  * Resolve the canonical public site URL safely across local dev and Vercel deployments.
@@ -31,6 +40,32 @@ export function getSiteUrl(): string {
   return process.env.NODE_ENV === "production"
     ? PRODUCTION_FALLBACK_SITE_URL
     : "http://localhost:3000";
+}
+
+/**
+ * Resolve the canonical relative href for an article.
+ * - Articles with a numeric newsNumber use `/<category-slug>/<newsNumber>`
+ * - Legacy articles (`newsNumber == null`) stay on `/news/<slug>`
+ */
+export function getArticleHref(article: ArticleUrlTarget): string {
+  if (
+    typeof article.newsNumber === "number" &&
+    Number.isInteger(article.newsNumber) &&
+    article.newsNumber > 0
+  ) {
+    const categoryMeta = CATEGORY_BY_KEY[article.category];
+    if (categoryMeta) {
+      return `/${categoryMeta.slug}/${article.newsNumber}`;
+    }
+  }
+  return `/news/${article.slug}`;
+}
+
+/**
+ * Resolve the fully-qualified canonical URL for an article.
+ */
+export function getArticleUrl(article: ArticleUrlTarget): string {
+  return `${getSiteUrl()}${getArticleHref(article)}`;
 }
 
 /**

@@ -100,6 +100,12 @@ describe("google auth helpers", () => {
     expect(getSafeAdminRedirectTarget("/news/test?preview=true")).toBe(
       "/news/test?preview=true"
     );
+    expect(getSafeAdminRedirectTarget("/poultry-news/100001?preview=true")).toBe(
+      "/poultry-news/100001?preview=true"
+    );
+    expect(getSafeAdminRedirectTarget("/unknown-cat/100001?preview=true")).toBe(
+      "/admin"
+    );
     expect(getSafeAdminRedirectTarget("https://evil.example")).toBe("/admin");
     expect(getSafeAdminRedirectTarget("//evil.example")).toBe("/admin");
     expect(getSafeAdminRedirectTarget("/admin\r\nSet-Cookie: a=b")).toBe("/admin");

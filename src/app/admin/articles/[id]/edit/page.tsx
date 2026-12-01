@@ -49,6 +49,7 @@ export default async function EditArticlePage({
             photocardLine2: article.photocardLine2,
             photocardSubtitle: article.photocardSubtitle,
             slug: article.slug,
+            newsNumber: article.newsNumber,
             excerpt: article.excerpt,
             content: article.content,
             category: article.category,

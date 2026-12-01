@@ -17,11 +17,12 @@ import {
   X,
   Link2,
 } from "lucide-react";
-import { CATEGORIES, SOURCE_PRESETS } from "@/lib/categories";
+import { CATEGORIES, CATEGORY_BY_KEY, SOURCE_PRESETS } from "@/lib/categories";
 import {
   formatBengaliDate,
   generateSlug,
 } from "@/lib/bengali";
+import { getArticleHref } from "@/lib/site";
 import { normalizeExternalImageUrl } from "@/lib/image-url";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import {
@@ -36,6 +37,7 @@ export interface EditableArticle {
   photocardLine2: string | null;
   photocardSubtitle: string | null;
   slug: string;
+  newsNumber?: number | null;
   excerpt: string;
   content: string;
   category: ArticleCategory;
@@ -225,9 +227,20 @@ export function ArticleEditorForm({
     return () => clearTimeout(timer);
   }, [featuredImage, resolveImageFromLink]);
 
+  const isLegacyEdit =
+    mode === "edit" &&
+    !(
+      typeof initialArticle?.newsNumber === "number" &&
+      initialArticle.newsNumber > 0
+    );
+  const hasNewsNumber =
+    mode === "edit" &&
+    typeof initialArticle?.newsNumber === "number" &&
+    initialArticle.newsNumber > 0;
+
   function handleTitleChange(nextTitle: string) {
     setTitle(nextTitle);
-    if (!slugManuallyEdited) {
+    if (isLegacyEdit && !slugManuallyEdited) {
       setSlug(generateSlug(nextTitle, slugMode));
     }
   }
@@ -428,7 +441,7 @@ export function ArticleEditorForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
-          slug,
+          ...(isLegacyEdit ? { slug } : {}),
           category,
           sourceName,
           sourceUrl,
@@ -457,6 +470,7 @@ export function ArticleEditorForm({
           id: saved.id,
           title: saved.title,
           slug: saved.slug,
+          newsNumber: saved.newsNumber ?? null,
           excerpt: saved.excerpt,
           category: saved.category,
           sourceName: saved.sourceName,
@@ -492,7 +506,7 @@ export function ArticleEditorForm({
           <div className="flex flex-wrap items-center gap-2">
             {mode === "edit" && initialArticle && (
               <Link
-                href={`/news/${initialArticle.slug}?preview=true`}
+                href={`${getArticleHref(initialArticle)}?preview=true`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60"
@@ -551,55 +565,79 @@ export function ArticleEditorForm({
                 />
               </div>
 
-              {/* URL Slug Control */}
-              <div>
-                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                  <label
-                    htmlFor="article-slug"
-                    className="text-xs font-bold text-slate-700 dark:text-slate-300"
-                  >
-                    URL স্লাগ (`/news/{slug || "..."}`)
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleRegenerateSlug("english")}
-                      className={`rounded-md px-2 py-1 text-[11px] font-bold ${
-                        slugMode === "english"
-                          ? "bg-slate-900 text-white dark:bg-orange-600"
-                          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                      }`}
+              {/* URL Preview / Legacy Slug Control */}
+              {isLegacyEdit ? (
+                <div>
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="article-slug"
+                      className="text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
-                      ইংরেজি অটো-স্লাগ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRegenerateSlug("bengali")}
-                      className={`rounded-md px-2 py-1 text-[11px] font-bold ${
-                        slugMode === "bengali"
-                          ? "bg-slate-900 text-white dark:bg-orange-600"
-                          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                      }`}
-                    >
-                      বাংলা ইউনিকোড স্লাগ
-                    </button>
+                      লিগ্যাসি URL স্লাগ (`/news/{slug || "..."}`)
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleRegenerateSlug("english")}
+                        className={`rounded-md px-2 py-1 text-[11px] font-bold ${
+                          slugMode === "english"
+                            ? "bg-slate-900 text-white dark:bg-orange-600"
+                            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        ইংরেজি অটো-স্লাগ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRegenerateSlug("bengali")}
+                        className={`rounded-md px-2 py-1 text-[11px] font-bold ${
+                          slugMode === "bengali"
+                            ? "bg-slate-900 text-white dark:bg-orange-600"
+                            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        বাংলা ইউনিকোড স্লাগ
+                      </button>
+                    </div>
                   </div>
+                  <input
+                    id="article-slug"
+                    name="slug"
+                    type="text"
+                    required
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugManuallyEdited(true);
+                      setSlug(e.target.value);
+                    }}
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-mono text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  />
                 </div>
-                <input
-                  id="article-slug"
-                  name="slug"
-                  type="text"
-                  required
-                  value={slug}
-                  onChange={(e) => {
-                    setSlugManuallyEdited(true);
-                    setSlug(e.target.value);
-                  }}
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 font-mono text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                />
-              </div>
+              ) : (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/35">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                      সংবাদের স্থায়ী লিংক (Clean News URL)
+                    </span>
+                    <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-emerald-600">
+                      {hasNewsNumber
+                        ? `আইডি #${initialArticle?.newsNumber}`
+                        : "স্বয়ংক্রিয় আইডি"}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    /{CATEGORY_BY_KEY[category].slug}/
+                    {hasNewsNumber ? initialArticle?.newsNumber : "<স্বয়ংক্রিয় আইডি>"}
+                  </div>
+                  <p className="mt-1 text-[11px] text-emerald-800 dark:text-emerald-300">
+                    {hasNewsNumber
+                      ? "সংবাদটি প্রকাশিত ক্যাটাগরি ও ইউনিক ৬-সংখ্যার আইডি অনুযায়ী স্থায়ীভাবে সংরক্ষিত আছে।"
+                      : "সেভ করার সাথে সাথে স্বয়ংক্রিয়ভাবে ৬-সংখ্যার ইউনিক আইডি (যেমন 100001) বরাদ্দ হবে।"}
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label

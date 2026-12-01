@@ -12,6 +12,7 @@ import {
   sanitizeSlugInput,
 } from "@/lib/bengali";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
+import { getArticleHref } from "@/lib/site";
 import { updateArticleSchema } from "@/lib/validations";
 
 async function ensureUniqueSlug(baseSlug: string, excludeId: string): Promise<string> {
@@ -111,11 +112,14 @@ export async function PATCH(
       );
     }
 
-    const rawSlug =
-      input.slug !== undefined && input.slug !== null
-        ? input.slug
-        : existing.slug || generateSlug(title, "english");
-    const uniqueSlug = await ensureUniqueSlug(rawSlug, id);
+    let uniqueSlug = existing.slug;
+    if (existing.newsNumber === null) {
+      const rawSlug =
+        input.slug !== undefined && input.slug !== null
+          ? input.slug
+          : existing.slug || generateSlug(title, "english");
+      uniqueSlug = await ensureUniqueSlug(rawSlug, id);
+    }
 
     const excerpt =
       input.excerpt !== undefined
@@ -180,12 +184,19 @@ export async function PATCH(
       });
     });
 
+    const oldHref = getArticleHref(existing);
+    const newHref = getArticleHref(updated);
+
     revalidateTag(CACHE_TAGS.articles, { expire: 0 });
     revalidatePath("/");
-    revalidatePath(`/news/${existing.slug}`);
-    revalidatePath(`/news/${updated.slug}`);
+    revalidatePath(oldHref);
+    if (newHref !== oldHref) {
+      revalidatePath(newHref);
+    }
     revalidatePath(`/category/${CATEGORY_BY_KEY[existing.category].slug}`);
-    revalidatePath(`/category/${CATEGORY_BY_KEY[updated.category].slug}`);
+    if (updated.category !== existing.category) {
+      revalidatePath(`/category/${CATEGORY_BY_KEY[updated.category].slug}`);
+    }
     revalidatePath("/sitemap.xml");
     revalidatePath("/rss.xml");
 
@@ -228,7 +239,7 @@ export async function DELETE(
 
     revalidateTag(CACHE_TAGS.articles, { expire: 0 });
     revalidatePath("/");
-    revalidatePath(`/news/${deleted.slug}`);
+    revalidatePath(getArticleHref(deleted));
     revalidatePath(`/category/${CATEGORY_BY_KEY[deleted.category].slug}`);
     revalidatePath("/sitemap.xml");
     revalidatePath("/rss.xml");

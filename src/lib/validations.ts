@@ -299,6 +299,7 @@ export const trackVisitSchema = z.object({
   utmMedium: optionalAnalyticsStr(100),
   utmCampaign: optionalAnalyticsStr(120),
   hasFbclid: z.boolean().optional().default(false),
+  hasGclid: z.boolean().optional().default(false),
   visitorId: z
     .string()
     .trim()
@@ -315,4 +316,28 @@ export const trackVisitSchema = z.object({
   viewportSize: optionalAnalyticsStr(32),
   language: optionalAnalyticsStr(32),
   timezone: optionalAnalyticsStr(64),
+});
+
+export const trackEngagementSchema = z.object({
+  type: z.literal("engagement"),
+  visitId: z
+    .string()
+    .trim()
+    .min(4)
+    .max(80)
+    .regex(/^[a-zA-Z0-9_-]+$/),
+  visitorId: z
+    .string()
+    .trim()
+    .min(4)
+    .max(80)
+    .regex(/^[a-zA-Z0-9_-]+$/),
+  sessionId: z
+    .string()
+    .trim()
+    .min(4)
+    .max(80)
+    .regex(/^[a-zA-Z0-9_-]+$/),
+  durationSeconds: z.coerce.number().int().min(0).max(3600),
+  maxScrollPct: z.coerce.number().int().min(0).max(100),
 });

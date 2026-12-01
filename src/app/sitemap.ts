@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import type { ArticleCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES } from "@/lib/categories";
-import { getSiteUrl } from "@/lib/site";
+import { getArticleUrl, getSiteUrl } from "@/lib/site";
 
 export const revalidate = 300;
 
@@ -11,6 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let articles: Array<{
     slug: string;
+    newsNumber: number | null;
+    category: ArticleCategory;
     updatedAt: Date;
     publishedAt: Date | null;
   }> = [];
@@ -20,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       where: { published: true },
       select: {
         slug: true,
+        newsNumber: true,
+        category: true,
         updatedAt: true,
         publishedAt: true,
       },
@@ -46,7 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const articleEntries: MetadataRoute.Sitemap = articles.map((article) => ({
-    url: `${siteUrl}/news/${encodeURIComponent(article.slug)}`,
+    url: encodeURI(getArticleUrl(article)),
     lastModified: article.updatedAt ?? article.publishedAt ?? now,
     changeFrequency: "weekly",
     priority: 0.7,

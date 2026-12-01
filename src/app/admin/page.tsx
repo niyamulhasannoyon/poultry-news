@@ -57,16 +57,38 @@ export default async function AdminDashboardPage({
   };
 
   const todayStart = getDhakaStartOfTodayUtc();
+  const activeCutoff = new Date(Date.now() - 15 * 60 * 1000);
 
-  const [totalCount, publishedCount, filteredCount, activeRate, todayVisitsCount, totalVisitsCount] =
-    await Promise.all([
-      prisma.article.count(),
-      prisma.article.count({ where: { published: true } }),
-      prisma.article.count({ where: listWhere }),
-      getActiveMarketRate(),
-      prisma.pageVisit.count({ where: { visitedAt: { gte: todayStart } } }),
-      prisma.pageVisit.count(),
-    ]);
+  const [
+    totalCount,
+    publishedCount,
+    filteredCount,
+    activeRate,
+    todayVisitsCount,
+    totalVisitsCount,
+    todayUniqueRows,
+    activeNowRows,
+  ] = await Promise.all([
+    prisma.article.count(),
+    prisma.article.count({ where: { published: true } }),
+    prisma.article.count({ where: listWhere }),
+    getActiveMarketRate(),
+    prisma.pageVisit.count({ where: { visitedAt: { gte: todayStart } } }),
+    prisma.pageVisit.count(),
+    prisma.$queryRaw<Array<{ cnt: number }>>`
+      SELECT COUNT(DISTINCT visitor_id)::int AS cnt
+      FROM page_visits
+      WHERE visited_at >= ${todayStart}
+    `,
+    prisma.$queryRaw<Array<{ cnt: number }>>`
+      SELECT COUNT(DISTINCT visitor_id)::int AS cnt
+      FROM page_visits
+      WHERE visited_at >= ${activeCutoff}
+    `,
+  ]);
+
+  const todayUniqueCount = todayUniqueRows[0]?.cnt ?? 0;
+  const activeNowCount = activeNowRows[0]?.cnt ?? 0;
 
   const totalPages = Math.max(1, Math.ceil(filteredCount / ADMIN_PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
@@ -80,6 +102,7 @@ export default async function AdminDashboardPage({
       id: true,
       title: true,
       slug: true,
+      newsNumber: true,
       excerpt: true,
       category: true,
       sourceName: true,
@@ -197,6 +220,11 @@ export default async function AdminDashboardPage({
               <span className="text-sm font-semibold text-orange-900/75 dark:text-orange-200/75">
                 / {toBengaliNumber(totalVisitsCount)}
               </span>
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-[11px] font-semibold text-orange-900/80 tabular-nums-bn dark:text-orange-200/80">
+              <span>ইউনিক: {toBengaliNumber(todayUniqueCount)}</span>
+              <span>•</span>
+              <span>লাইভ: {toBengaliNumber(activeNowCount)} জন</span>
             </div>
           </div>
         </div>

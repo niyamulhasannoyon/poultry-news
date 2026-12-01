@@ -1,3 +1,5 @@
+import { CATEGORY_BY_SLUG } from "@/lib/categories";
+
 export const GOOGLE_OAUTH_PASSWORD_SENTINEL = "!google-oauth-only";
 
 const GOOGLE_AUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -32,7 +34,18 @@ export function getSafeAdminRedirectTarget(rawRedirect?: string | null): string 
   ) {
     return "/admin";
   }
-  if (trimmed.startsWith("/admin") || trimmed.startsWith("/news/")) {
+  const cleanPath = trimmed.split(/[?#]/)[0] || "";
+  const segments = cleanPath.split("/").filter(Boolean);
+  const isCategoryArticlePath =
+    segments.length === 2 &&
+    Boolean(CATEGORY_BY_SLUG[segments[0]]) &&
+    /^\d+$/.test(segments[1]);
+
+  if (
+    trimmed.startsWith("/admin") ||
+    trimmed.startsWith("/news/") ||
+    isCategoryArticlePath
+  ) {
     return trimmed;
   }
   return "/admin";

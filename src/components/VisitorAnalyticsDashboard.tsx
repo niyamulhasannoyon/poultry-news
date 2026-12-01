@@ -4,27 +4,36 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import {
   Activity,
+  ArrowDownRight,
+  ArrowUpRight,
   BarChart3,
   Clock,
   Download,
   ExternalLink,
   Eye,
+  Filter,
   Globe,
   Laptop,
   MapPin,
   Monitor,
+  Radio,
   RefreshCw,
   Search,
   Share2,
+  ShieldAlert,
   Smartphone,
   Tablet,
+  Timer,
   Trash2,
   TrendingUp,
+  UserCheck,
   Users,
   X,
 } from "lucide-react";
-import { formatRelativeTimeBn } from "@/lib/analytics";
+import { formatDurationBn, formatRelativeTimeBn } from "@/lib/analytics";
 import type {
+  ActivePageStat,
+  AnalyticsCleanupMode,
   AnalyticsRange,
   BreakdownItem,
   DailySeriesPoint,
@@ -41,15 +50,26 @@ import type { ArticleCategory } from "@prisma/client";
 export interface VisitorAnalyticsPayload {
   range: AnalyticsRange;
   generatedAt: string;
+  excludeLocalhost: boolean;
+  localhostRowsCount: number;
   summary: {
     totalViews: number;
     uniqueVisitors: number;
     totalSessions: number;
     activeNow: number;
+    activeSessionsNow: number;
     todayViews: number;
     todayUnique: number;
     avgPagesPerSession: number;
     mobileSharePct: number;
+    avgDurationSeconds: number;
+    avgScrollPct: number;
+    bounceRatePct: number;
+    newVisitors: number;
+    returningVisitors: number;
+    viewsDeltaPct: number | null;
+    uniqueDeltaPct: number | null;
+    internalNavCount: number;
   };
   dailySeries: DailySeriesPoint[];
   hourlyDistribution: HourlyPoint[];
@@ -60,6 +80,7 @@ export interface VisitorAnalyticsPayload {
     sources: BreakdownItem[];
     locations: BreakdownItem[];
   };
+  activePages: ActivePageStat[];
   topArticles: TopArticleStat[];
   topPages: TopPageStat[];
   recentVisits: {
@@ -92,11 +113,42 @@ function getSourceBadgeClass(source: string): string {
       return "border-green-200 bg-green-50 text-green-800 dark:border-green-800/60 dark:bg-green-950/60 dark:text-green-200";
     case "YouTube":
       return "border-red-200 bg-red-50 text-red-800 dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-200";
+    case "Telegram":
+      return "border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/60 dark:text-sky-200";
     case "Internal":
       return "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
     default:
       return "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-800/60 dark:bg-orange-950/60 dark:text-orange-200";
   }
+}
+
+function DeltaPill({ delta }: { delta: number | null }) {
+  if (delta === null) return null;
+  if (delta === 0) {
+    return (
+      <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        ০%
+      </span>
+    );
+  }
+  const positive = delta > 0;
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums-bn ${
+        positive
+          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300"
+          : "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300"
+      }`}
+    >
+      {positive ? (
+        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+      ) : (
+        <ArrowDownRight className="h-3 w-3" aria-hidden="true" />
+      )}
+      {positive ? "+" : ""}
+      {toBengaliNumber(delta)}%
+    </span>
+  );
 }
 
 function DeviceIcon({ deviceType }: { deviceType: string }) {
@@ -115,15 +167,17 @@ function BreakdownCard({
   items,
   emptyText,
   barColorClass = "bg-emerald-600 dark:bg-emerald-500",
+  footerNote,
 }: {
   title: string;
   icon: React.ReactNode;
   items: BreakdownItem[];
   emptyText: string;
   barColorClass?: string;
+  footerNote?: string | null;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
         {icon}
         <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -159,6 +213,12 @@ function BreakdownCard({
             </li>
           ))}
         </ul>
+      )}
+
+      {footerNote && (
+        <p className="mt-auto border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          {footerNote}
+        </p>
       )}
     </section>
   );
@@ -220,47 +280,68 @@ function DailyTrafficChart({ series }: { series: DailySeriesPoint[] }) {
         </div>
       )}
 
-      <div className="flex h-52 items-end gap-1.5 overflow-x-auto pb-2 pt-4">
-        {series.map((point, idx) => {
-          const viewsPct = Math.round((point.views / maxViews) * 100);
-          const uniquePct = Math.round((point.uniqueVisitors / maxViews) * 100);
-          const isHovered = hoveredIndex === idx;
-          const showLabel =
-            series.length <= 10 ||
-            idx === 0 ||
-            idx === series.length - 1 ||
-            idx % Math.ceil(series.length / 7) === 0;
+      <div className="relative flex gap-2 pt-2">
+        {/* Y-axis scale */}
+        <div className="flex h-40 flex-col justify-between pb-6 text-right text-[10px] font-semibold text-slate-400 tabular-nums-bn dark:text-slate-500">
+          <span>{toBengaliNumber(maxViews)}</span>
+          <span>{toBengaliNumber(Math.round(maxViews / 2))}</span>
+          <span>০</span>
+        </div>
 
-          return (
-            <button
-              key={point.date}
-              type="button"
-              onMouseEnter={() => setHoveredIndex(idx)}
-              onFocus={() => setHoveredIndex(idx)}
-              onMouseLeave={() => setHoveredIndex(null)}
-              aria-label={`${point.labelBn}: ${point.views} ভিউ, ${point.uniqueVisitors} ইউনিক ভিজিটর`}
-              className={`group flex h-full min-w-[20px] flex-1 flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 transition ${
-                isHovered ? "bg-slate-100/80 dark:bg-slate-800/60" : ""
-              }`}
-            >
-              <div className="flex h-40 w-full max-w-[34px] items-end justify-center gap-0.5">
-                <div
-                  className="w-1/2 rounded-t-md bg-emerald-600 transition-all group-hover:bg-emerald-500 dark:bg-emerald-500"
-                  style={{ height: `${point.views > 0 ? Math.max(6, viewsPct) : 2}%` }}
-                />
-                <div
-                  className="w-1/2 rounded-t-md bg-orange-500 transition-all group-hover:bg-orange-400"
-                  style={{
-                    height: `${point.uniqueVisitors > 0 ? Math.max(6, uniquePct) : 2}%`,
-                  }}
-                />
-              </div>
-              <span className="h-4 whitespace-nowrap text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                {showLabel ? point.labelBn : ""}
-              </span>
-            </button>
-          );
-        })}
+        <div className="relative flex-1 overflow-x-auto">
+          {/* Guide lines */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between"
+          >
+            <div className="border-t border-dashed border-slate-200 dark:border-slate-800" />
+            <div className="border-t border-dashed border-slate-200 dark:border-slate-800" />
+            <div className="border-t border-slate-200 dark:border-slate-800" />
+          </div>
+
+          <div className="relative flex h-48 items-end gap-1.5 pb-1">
+            {series.map((point, idx) => {
+              const viewsPct = Math.round((point.views / maxViews) * 100);
+              const uniquePct = Math.round((point.uniqueVisitors / maxViews) * 100);
+              const isHovered = hoveredIndex === idx;
+              const showLabel =
+                series.length <= 10 ||
+                idx === 0 ||
+                idx === series.length - 1 ||
+                idx % Math.ceil(series.length / 7) === 0;
+
+              return (
+                <button
+                  key={point.date}
+                  type="button"
+                  onMouseEnter={() => setHoveredIndex(idx)}
+                  onFocus={() => setHoveredIndex(idx)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                  aria-label={`${point.labelBn}: ${point.views} ভিউ, ${point.uniqueVisitors} ইউনিক ভিজিটর`}
+                  className={`group flex h-full min-w-[20px] flex-1 flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 transition ${
+                    isHovered ? "bg-slate-100/80 dark:bg-slate-800/60" : ""
+                  }`}
+                >
+                  <div className="flex h-40 w-full max-w-[34px] items-end justify-center gap-0.5">
+                    <div
+                      className="w-1/2 rounded-t-md bg-emerald-600 transition-all group-hover:bg-emerald-500 dark:bg-emerald-500"
+                      style={{ height: `${point.views > 0 ? Math.max(6, viewsPct) : 2}%` }}
+                    />
+                    <div
+                      className="w-1/2 rounded-t-md bg-orange-500 transition-all group-hover:bg-orange-400"
+                      style={{
+                        height: `${point.uniqueVisitors > 0 ? Math.max(6, uniquePct) : 2}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="h-4 whitespace-nowrap text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    {showLabel ? point.labelBn : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -291,13 +372,15 @@ function HourlyChart({ hours }: { hours: HourlyPoint[] }) {
               ঘণ্টাভিত্তিক পাঠক সক্রিয়তা
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              সর্বোচ্চ পাঠক সময়: {peakHour.labelBn} ({toBengaliNumber(peakHour.views)} ভিউ)
+              {peakHour.views > 0
+                ? `সর্বোচ্চ পাঠক সময়: ${peakHour.labelBn} (${toBengaliNumber(peakHour.views)} ভিউ)`
+                : "পাঠকের সময়ভিত্তিক তথ্য এখনো আসেনি"}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="flex h-44 items-end gap-1 pt-4">
+      <div className="flex h-48 items-end gap-1 pt-4">
         {hours.map((h) => {
           const pct = Math.round((h.views / maxViews) * 100);
           return (
@@ -306,7 +389,7 @@ function HourlyChart({ hours }: { hours: HourlyPoint[] }) {
               title={`${h.labelBn}: ${h.views} ভিউ`}
               className="flex h-full flex-1 flex-col items-center justify-end gap-1"
             >
-              <div className="flex h-32 w-full items-end justify-center">
+              <div className="flex h-36 w-full items-end justify-center">
                 <div
                   className={`w-full max-w-[14px] rounded-t-sm transition-all ${
                     h.views === peakHour.views && h.views > 0
@@ -334,6 +417,9 @@ export function VisitorAnalyticsDashboard({
   const [range, setRange] = useState<AnalyticsRange>(initialData.range);
   const [device, setDevice] = useState<string>("all");
   const [source, setSource] = useState<string>("all");
+  const [excludeLocalhost, setExcludeLocalhost] = useState<boolean>(
+    initialData.excludeLocalhost
+  );
   const [searchInput, setSearchInput] = useState<string>("");
   const [appliedQuery, setAppliedQuery] = useState<string>("");
   const [page, setPage] = useState<number>(1);
@@ -342,8 +428,9 @@ export function VisitorAnalyticsDashboard({
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [purging, setPurging] = useState<boolean>(false);
+  const [confirmResetAll, setConfirmResetAll] = useState<boolean>(false);
 
-  // Visitor journey modal & purge confirmation modal state
+  // Visitor journey modal & cleanup confirmation modal state
   const dialogRef = useRef<HTMLDialogElement>(null);
   const purgeDialogRef = useRef<HTMLDialogElement>(null);
   const [selectedVisitorId, setSelectedVisitorId] = useState<string | null>(null);
@@ -356,6 +443,7 @@ export function VisitorAnalyticsDashboard({
       device: string;
       source: string;
       query: string;
+      excludeLocalhost: boolean;
       page: number;
       silent?: boolean;
     }) => {
@@ -366,6 +454,7 @@ export function VisitorAnalyticsDashboard({
           range: opts.range,
           device: opts.device,
           source: opts.source,
+          excludeLocalhost: String(opts.excludeLocalhost),
           page: String(opts.page),
         });
         if (opts.query) params.set("q", opts.query);
@@ -398,12 +487,13 @@ export function VisitorAnalyticsDashboard({
         device,
         source,
         query: appliedQuery,
+        excludeLocalhost,
         page,
         silent: true,
       });
     }, 30_000);
     return () => window.clearInterval(id);
-  }, [autoRefresh, range, device, source, appliedQuery, page, loadAnalytics]);
+  }, [autoRefresh, range, device, source, appliedQuery, excludeLocalhost, page, loadAnalytics]);
 
   function handleRangeChange(nextRange: AnalyticsRange) {
     setRange(nextRange);
@@ -413,6 +503,7 @@ export function VisitorAnalyticsDashboard({
       device,
       source,
       query: appliedQuery,
+      excludeLocalhost,
       page: 1,
     });
   }
@@ -425,6 +516,7 @@ export function VisitorAnalyticsDashboard({
       device: nextDevice,
       source,
       query: appliedQuery,
+      excludeLocalhost,
       page: 1,
     });
   }
@@ -437,6 +529,20 @@ export function VisitorAnalyticsDashboard({
       device,
       source: nextSource,
       query: appliedQuery,
+      excludeLocalhost,
+      page: 1,
+    });
+  }
+
+  function handleToggleExcludeLocalhost(nextVal: boolean) {
+    setExcludeLocalhost(nextVal);
+    setPage(1);
+    void loadAnalytics({
+      range,
+      device,
+      source,
+      query: appliedQuery,
+      excludeLocalhost: nextVal,
       page: 1,
     });
   }
@@ -451,6 +557,7 @@ export function VisitorAnalyticsDashboard({
       device,
       source,
       query: trimmed,
+      excludeLocalhost,
       page: 1,
     });
   }
@@ -462,6 +569,7 @@ export function VisitorAnalyticsDashboard({
       device,
       source,
       query: appliedQuery,
+      excludeLocalhost,
       page: nextPage,
     });
   }
@@ -492,12 +600,21 @@ export function VisitorAnalyticsDashboard({
     setJourney(null);
   }
 
-  async function handleConfirmPurgeOldLogs() {
+  function closePurgeModal() {
+    setConfirmResetAll(false);
+    purgeDialogRef.current?.close();
+  }
+
+  async function handleCleanupData(mode: AnalyticsCleanupMode) {
     setPurging(true);
     setFetchError(null);
     setStatusMessage(null);
     try {
-      const res = await fetch("/api/analytics?olderThanDays=90", {
+      const url =
+        mode === "older"
+          ? "/api/analytics?mode=older&olderThanDays=90"
+          : `/api/analytics?mode=${mode}`;
+      const res = await fetch(url, {
         method: "DELETE",
       });
       const json = (await res.json().catch(() => null)) as {
@@ -506,28 +623,45 @@ export function VisitorAnalyticsDashboard({
       } | null;
 
       if (!res.ok) {
-        throw new Error(json?.error || "পুরোনো লগ পরিষ্কার করা যায়নি।");
+        throw new Error(json?.error || "ভিজিটর লগ পরিষ্কার করা যায়নি।");
       }
 
       const deleted = json?.deletedCount ?? 0;
-      purgeDialogRef.current?.close();
-      setStatusMessage(
-        deleted > 0
-          ? `৯০ দিনের বেশি পুরোনো ${toBengaliNumber(deleted)}টি ভিজিটর লগ সফলভাবে পরিষ্কার করা হয়েছে।`
-          : "৯০ দিনের বেশি পুরোনো কোনো লগ পাওয়া যায়নি।"
-      );
+      closePurgeModal();
+
+      if (mode === "demo") {
+        setStatusMessage(
+          deleted > 0
+            ? `${toBengaliNumber(deleted)}টি ডেমো / লোকালহোস্ট টেস্ট রেকর্ড সফলভাবে মুছে ফেলা হয়েছে।`
+            : "কোনো ডেমো বা লোকালহোস্ট টেস্ট রেকর্ড পাওয়া যায়নি।"
+        );
+      } else if (mode === "all") {
+        setStatusMessage(
+          deleted > 0
+            ? `মোট ${toBengaliNumber(deleted)}টি ভিজিটর রেকর্ড মুছে নতুন করে রিয়েল ডাটা সংগ্রহ শুরু হয়েছে।`
+            : "ডাটাবেসে মুছে ফেলার মতো কোনো ভিজিটর রেকর্ড নেই।"
+        );
+      } else {
+        setStatusMessage(
+          deleted > 0
+            ? `৯০ দিনের বেশি পুরোনো ${toBengaliNumber(deleted)}টি ভিজিটর লগ সফলভাবে পরিষ্কার করা হয়েছে।`
+            : "৯০ দিনের বেশি পুরোনো কোনো লগ পাওয়া যায়নি।"
+        );
+      }
+
+      setPage(1);
       await loadAnalytics({
         range,
         device,
         source,
         query: appliedQuery,
+        excludeLocalhost,
         page: 1,
       });
-      setPage(1);
     } catch (err) {
-      purgeDialogRef.current?.close();
+      closePurgeModal();
       setFetchError(
-        err instanceof Error ? err.message : "পুরোনো লগ পরিষ্কার করা যায়নি।"
+        err instanceof Error ? err.message : "ভিজিটর লগ পরিষ্কার করা যায়নি।"
       );
     } finally {
       setPurging(false);
@@ -540,10 +674,11 @@ export function VisitorAnalyticsDashboard({
       range,
       device,
       source,
+      excludeLocalhost: String(excludeLocalhost),
     });
     if (appliedQuery) params.set("q", appliedQuery);
     return `/api/analytics?${params.toString()}`;
-  }, [range, device, source, appliedQuery]);
+  }, [range, device, source, excludeLocalhost, appliedQuery]);
 
   const availableSources = useMemo(() => {
     const set = new Set<string>([
@@ -552,7 +687,10 @@ export function VisitorAnalyticsDashboard({
       "Google",
       "WhatsApp",
       "YouTube",
+      "Telegram",
+      "TikTok",
       "Internal",
+      "Search",
       "Referral",
     ]);
     for (const s of data.breakdowns.sources) {
@@ -560,6 +698,13 @@ export function VisitorAnalyticsDashboard({
     }
     return Array.from(set);
   }, [data.breakdowns.sources]);
+
+  const totalAudienceForLoyalty =
+    data.summary.newVisitors + data.summary.returningVisitors;
+  const newVisitorPct =
+    totalAudienceForLoyalty > 0
+      ? Math.round((data.summary.newVisitors / totalAudienceForLoyalty) * 100)
+      : 0;
 
   return (
     <div className="space-y-6">
@@ -579,7 +724,7 @@ export function VisitorAnalyticsDashboard({
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            পাঠকের ডিভাইস, ট্রাফিক সোর্স, জনপ্রিয় সংবাদ এবং রিয়েল-টাইম ভিজিটর কার্যক্রম পর্যবেক্ষণ করুন।
+            সম্পূর্ণ রিয়েল পাঠক ডাটা — পেজ ভিউ, পাঠ সময়, স্ক্রল গভীরতা, ট্রাফিক সোর্স এবং লাইভ কার্যক্রম।
           </p>
         </div>
 
@@ -627,6 +772,7 @@ export function VisitorAnalyticsDashboard({
                 device,
                 source,
                 query: appliedQuery,
+                excludeLocalhost,
                 page,
               })
             }
@@ -650,15 +796,51 @@ export function VisitorAnalyticsDashboard({
 
           <button
             type="button"
-            onClick={() => purgeDialogRef.current?.showModal()}
+            onClick={() => {
+              setConfirmResetAll(false);
+              purgeDialogRef.current?.showModal();
+            }}
             disabled={purging}
             className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 shadow-2xs hover:bg-red-100 disabled:opacity-60 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-900/60"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>পুরোনো লগ পরিষ্কার করুন (৯০+ দিন)</span>
+            <span>ডাটা পরিষ্কার</span>
           </button>
         </div>
       </div>
+
+      {/* Localhost Test Traffic Banner (when present) */}
+      {data.localhostRowsCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs dark:border-amber-800/60 dark:bg-amber-950/40">
+          <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+            <Filter className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+            <span className="font-semibold">
+              ডাটাবেসে {toBengaliNumber(data.localhostRowsCount)}টি লোকালহোস্ট (Localhost) টেস্ট ভিজিট পাওয়া গেছে।
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleToggleExcludeLocalhost(!excludeLocalhost)}
+              className={`rounded-lg border px-3 py-1 font-bold transition ${
+                excludeLocalhost
+                  ? "border-emerald-300 bg-emerald-700 text-white"
+                  : "border-amber-300 bg-white text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
+              }`}
+            >
+              {excludeLocalhost ? "লোকালহোস্ট লুকানো আছে (সব দেখুন)" : "লোকালহোস্ট লুকান"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCleanupData("demo")}
+              disabled={purging}
+              className="rounded-lg border border-red-200 bg-red-600 px-3 py-1 font-bold text-white hover:bg-red-700 disabled:opacity-60"
+            >
+              লোকালহোস্ট/টেস্ট ডাটা মুছুন
+            </button>
+          </div>
+        </div>
+      )}
 
       {statusMessage && (
         <div
@@ -678,15 +860,18 @@ export function VisitorAnalyticsDashboard({
         </div>
       )}
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      {/* Executive KPI Strip (6 Cards) */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
             <span>মোট পেজ ভিউ</span>
             <Eye className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
           </div>
-          <div className="mt-1.5 text-3xl font-bold text-slate-900 tabular-nums-bn dark:text-slate-100">
-            {toBengaliNumber(data.summary.totalViews)}
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-slate-900 tabular-nums-bn dark:text-slate-100">
+              {toBengaliNumber(data.summary.totalViews)}
+            </span>
+            <DeltaPill delta={data.summary.viewsDeltaPct} />
           </div>
           <div className="mt-1 text-xs font-medium text-slate-500 tabular-nums-bn dark:text-slate-400">
             আজ: {toBengaliNumber(data.summary.todayViews)} ভিউ
@@ -698,24 +883,40 @@ export function VisitorAnalyticsDashboard({
             <span>ইউনিক ভিজিটর</span>
             <Users className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
           </div>
-          <div className="mt-1.5 text-3xl font-bold text-emerald-950 tabular-nums-bn dark:text-emerald-100">
-            {toBengaliNumber(data.summary.uniqueVisitors)}
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-emerald-950 tabular-nums-bn dark:text-emerald-100">
+              {toBengaliNumber(data.summary.uniqueVisitors)}
+            </span>
+            <DeltaPill delta={data.summary.uniqueDeltaPct} />
           </div>
-          <div className="mt-1 text-xs font-medium text-emerald-800/80 tabular-nums-bn dark:text-emerald-300/80">
+          <div className="mt-1 text-xs font-medium text-emerald-800/85 tabular-nums-bn dark:text-emerald-300/85">
             আজ: {toBengaliNumber(data.summary.todayUnique)} জন
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
-            <span>মোট সেশন</span>
+            <span>সেশন ও বাউন্স রেট</span>
             <BarChart3 className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
           </div>
           <div className="mt-1.5 text-3xl font-bold text-slate-900 tabular-nums-bn dark:text-slate-100">
             {toBengaliNumber(data.summary.totalSessions)}
           </div>
           <div className="mt-1 text-xs font-medium text-slate-500 tabular-nums-bn dark:text-slate-400">
-            গড় পেজ/সেশন: {toBengaliNumber(data.summary.avgPagesPerSession)}
+            গড় {toBengaliNumber(data.summary.avgPagesPerSession)} পেজ • বাউন্স {toBengaliNumber(data.summary.bounceRatePct)}%
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+            <span>গড় পাঠ সময়</span>
+            <Timer className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          </div>
+          <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums-bn dark:text-slate-100 sm:text-3xl">
+            {formatDurationBn(data.summary.avgDurationSeconds)}
+          </div>
+          <div className="mt-1 text-xs font-medium text-slate-500 tabular-nums-bn dark:text-slate-400">
+            গড় স্ক্রল গভীরতা: {toBengaliNumber(data.summary.avgScrollPct)}%
           </div>
         </div>
 
@@ -727,12 +928,12 @@ export function VisitorAnalyticsDashboard({
           <div className="mt-1.5 text-3xl font-bold text-slate-900 tabular-nums-bn dark:text-slate-100">
             {toBengaliNumber(data.summary.mobileSharePct)}%
           </div>
-          <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-            মোট ভিজিটের অনুপাত
+          <div className="mt-1 text-xs font-medium text-slate-500 tabular-nums-bn dark:text-slate-400">
+            নতুন {toBengaliNumber(data.summary.newVisitors)} • নিয়মিত {toBengaliNumber(data.summary.returningVisitors)}
           </div>
         </div>
 
-        <div className="col-span-2 rounded-2xl border border-orange-200 bg-orange-50/70 p-4 shadow-2xs dark:border-orange-800/60 dark:bg-orange-950/40 lg:col-span-1">
+        <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 shadow-2xs dark:border-orange-800/60 dark:bg-orange-950/40">
           <div className="flex items-center justify-between text-xs font-bold text-orange-900 dark:text-orange-200">
             <span>লাইভ পাঠক (১৫মি.)</span>
             <Activity className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
@@ -741,10 +942,38 @@ export function VisitorAnalyticsDashboard({
             {toBengaliNumber(data.summary.activeNow)}
           </div>
           <div className="mt-1 text-xs font-medium text-orange-900/80 dark:text-orange-200/80">
-            শেষ আপডেট: {formatRelativeTimeBn(data.generatedAt)}
+            {toBengaliNumber(data.summary.activeSessionsNow)} সেশন • {formatRelativeTimeBn(data.generatedAt)}
           </div>
         </div>
       </div>
+
+      {/* Active Readers Right Now Strip */}
+      {data.activePages.length > 0 && (
+        <section className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/30">
+          <div className="mb-2.5 flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+            <Radio className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <span>এই মুহূর্তে পাঠকেরা যে পেজগুলো পড়ছেন (গত ১৫ মিনিট)</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {data.activePages.map((ap) => (
+              <Link
+                key={ap.path}
+                href={ap.path}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-white px-3 py-2 text-xs transition hover:border-orange-300 dark:border-emerald-800/60 dark:bg-slate-900"
+              >
+                <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                  {ap.label}
+                </span>
+                <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 tabular-nums-bn dark:bg-emerald-900/70 dark:text-emerald-200">
+                  {toBengaliNumber(ap.activeReaders)} জন
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -759,18 +988,77 @@ export function VisitorAnalyticsDashboard({
       {/* Breakdowns Grid */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
         <BreakdownCard
-          title="ট্রাফিক সোর্স"
+          title="প্রবেশ ট্রাফিক সোর্স"
           icon={<Share2 className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />}
           items={data.breakdowns.sources}
-          emptyText="সোর্স তথ্য এখনো নেই"
+          emptyText="বাহ্যিক সোর্স তথ্য এখনো নেই"
           barColorClass="bg-orange-600 dark:bg-orange-500"
+          footerNote={
+            data.summary.internalNavCount > 0
+              ? `সাইটের অভ্যন্তরীণ নেভিগেশন: ${toBengaliNumber(data.summary.internalNavCount)} ভিউ`
+              : null
+          }
         />
-        <BreakdownCard
-          title="ডিভাইস"
-          icon={<Smartphone className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />}
-          items={data.breakdowns.devices}
-          emptyText="ডিভাইস তথ্য এখনো নেই"
-        />
+
+        {/* Devices + New vs Returning */}
+        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <UserCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              ডিভাইস ও পাঠকের ধরন
+            </h2>
+          </div>
+
+          {totalAudienceForLoyalty > 0 && (
+            <div className="mb-4 space-y-1.5 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="text-emerald-800 dark:text-emerald-300">
+                  নতুন: {toBengaliNumber(data.summary.newVisitors)} ({toBengaliNumber(newVisitorPct)}%)
+                </span>
+                <span className="text-orange-700 dark:text-orange-300">
+                  নিয়মিত: {toBengaliNumber(data.summary.returningVisitors)}
+                </span>
+              </div>
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-orange-200 dark:bg-orange-950">
+                <div
+                  className="h-full bg-emerald-600 transition-all duration-300"
+                  style={{ width: `${newVisitorPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {data.breakdowns.devices.length === 0 ? (
+            <p className="py-6 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+              ডিভাইস তথ্য এখনো নেই
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {data.breakdowns.devices.map((item) => (
+                <li key={item.key ?? item.label} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
+                      {item.label}
+                    </span>
+                    <span className="shrink-0 font-bold text-slate-700 tabular-nums-bn dark:text-slate-300">
+                      {toBengaliNumber(item.count)}{" "}
+                      <span className="font-medium text-slate-500 dark:text-slate-400">
+                        ({toBengaliNumber(item.pct)}%)
+                      </span>
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all duration-300 dark:bg-emerald-500"
+                      style={{ width: `${Math.max(3, Math.min(100, item.pct))}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <BreakdownCard
           title="ব্রাউজার"
           icon={<Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />}
@@ -828,7 +1116,7 @@ export function VisitorAnalyticsDashboard({
                       <div className="min-w-0">
                         {art.exists ? (
                           <Link
-                            href={art.published ? `/news/${art.slug}` : `/news/${art.slug}?preview=true`}
+                            href={art.href}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="line-clamp-2 text-sm font-bold text-slate-900 hover:text-orange-700 dark:text-slate-100 dark:hover:text-orange-400"
@@ -859,7 +1147,11 @@ export function VisitorAnalyticsDashboard({
                               {cat.labelBn}
                             </span>
                           )}
-                          <span className="truncate">/{art.slug}</span>
+                          {art.avgDurationSeconds > 0 && (
+                            <span className="font-semibold text-blue-700 dark:text-blue-300">
+                              গড় পাঠ: {formatDurationBn(art.avgDurationSeconds)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -908,8 +1200,13 @@ export function VisitorAnalyticsDashboard({
                       <div className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                         {item.label}
                       </div>
-                      <div className="truncate text-xs text-slate-500 dark:text-slate-400">
-                        {item.path}
+                      <div className="flex items-center gap-2 truncate text-xs text-slate-500 dark:text-slate-400">
+                        <span className="truncate">{item.path}</span>
+                        {item.avgDurationSeconds > 0 && (
+                          <span className="shrink-0 font-semibold text-blue-700 dark:text-blue-300">
+                            • {formatDurationBn(item.avgDurationSeconds)}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -995,113 +1292,126 @@ export function VisitorAnalyticsDashboard({
 
         {data.recentVisits.items.length === 0 ? (
           <div className="p-10 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
-            কোনো ভিজিটর রেকর্ড পাওয়া যায়নি। পাবলিক পোর্টালের যেকোনো পেজ ভিজিট করলে এখানে রিয়েল-টাইমে তথ্য যুক্ত হবে।
+            কোনো রিয়েল ভিজিটর রেকর্ড এখনো পাওয়া যায়নি। পাবলিক পোর্টালের যেকোনো পেজ ভিজিট করলে এখানে রিয়েল-টাইমে তথ্য যুক্ত হবে।
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[1040px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
                   <th className="px-4 py-3">সময়</th>
                   <th className="px-4 py-3">ভিজিটর</th>
                   <th className="px-4 py-3">ভিজিট করা পেজ</th>
+                  <th className="px-4 py-3">এনগেজমেন্ট</th>
                   <th className="px-4 py-3">ট্রাফিক সোর্স</th>
                   <th className="px-4 py-3">ডিভাইস ও ব্রাউজার</th>
                   <th className="px-4 py-3">অবস্থান ও নেটওয়ার্ক</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {data.recentVisits.items.map((visit) => {
-                  const locationText =
-                    visit.city && visit.country
-                      ? `${visit.city}, ${visit.country}`
-                      : visit.country || "লোকাল / অজানা";
+                {data.recentVisits.items.map((visit) => (
+                  <tr
+                    key={visit.id}
+                    className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
+                        {formatRelativeTimeBn(visit.visitedAt)}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {formatBengaliDate(visit.visitedAt, {
+                          includeWeekday: false,
+                          includeTime: true,
+                        })}
+                      </div>
+                    </td>
 
-                  return (
-                    <tr
-                      key={visit.id}
-                      className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-                    >
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
-                        <div className="font-bold text-slate-900 dark:text-slate-100">
-                          {formatRelativeTimeBn(visit.visitedAt)}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                          {formatBengaliDate(visit.visitedAt, {
-                            includeWeekday: false,
-                            includeTime: true,
-                          })}
-                        </div>
-                      </td>
+                    <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <button
+                        type="button"
+                        onClick={() => void openVisitorJourney(visit.visitorId)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+                      >
+                        <span>#{visit.visitorId.slice(-8)}</span>
+                      </button>
+                      <div className="mt-1 font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                        সেশন: {visit.sessionId.slice(-6)}
+                      </div>
+                    </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
-                        <button
-                          type="button"
-                          onClick={() => void openVisitorJourney(visit.visitorId)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
-                        >
-                          <span>#{visit.visitorId.slice(-8)}</span>
-                        </button>
-                        <div className="mt-1 font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                          সেশন: {visit.sessionId.slice(-6)}
-                        </div>
-                      </td>
+                    <td className="max-w-[260px] px-4 py-3 align-top">
+                      <Link
+                        href={visit.path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-start gap-1 font-bold text-slate-900 hover:text-orange-700 dark:text-slate-100 dark:hover:text-orange-400"
+                      >
+                        <span className="line-clamp-2">{visit.resolvedLabel}</span>
+                        <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+                      </Link>
+                      <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        {visit.path}
+                      </div>
+                    </td>
 
-                      <td className="max-w-[260px] px-4 py-3 align-top">
-                        <Link
-                          href={visit.path}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-start gap-1 font-bold text-slate-900 hover:text-orange-700 dark:text-slate-100 dark:hover:text-orange-400"
-                        >
-                          <span className="line-clamp-2">{visit.resolvedLabel}</span>
-                          <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
-                        </Link>
-                        <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                          {visit.path}
+                    <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums-bn">
+                      <div className="font-bold text-slate-800 dark:text-slate-200">
+                        {visit.durationSeconds > 0
+                          ? formatDurationBn(visit.durationSeconds)
+                          : "—"}
+                      </div>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <div className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                          <div
+                            className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400"
+                            style={{ width: `${Math.min(100, Math.max(0, visit.maxScrollPct))}%` }}
+                          />
                         </div>
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${getSourceBadgeClass(
-                            visit.referrerSource
-                          )}`}
-                        >
-                          {visit.referrerSource}
+                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                          {toBengaliNumber(visit.maxScrollPct)}%
                         </span>
-                        {visit.utmCampaign && (
-                          <div className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                            Campaign: {visit.utmCampaign}
-                          </div>
-                        )}
-                      </td>
+                      </div>
+                    </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
-                        <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
-                          <DeviceIcon deviceType={visit.deviceType} />
-                          <span>
-                            {visit.os} • {visit.browser}
-                          </span>
+                    <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${getSourceBadgeClass(
+                          visit.referrerSource
+                        )}`}
+                      >
+                        {visit.referrerSource}
+                      </span>
+                      {visit.utmCampaign && (
+                        <div className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                          Campaign: {visit.utmCampaign}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                          {visit.screenSize || "—"}
-                          {visit.language ? ` • ${visit.language}` : ""}
-                        </div>
-                      </td>
+                      )}
+                    </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
-                        <div className="font-semibold text-slate-800 dark:text-slate-200">
-                          {locationText}
-                        </div>
-                        <div className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                          {visit.maskedIp || "—"}
-                          {visit.timezone ? ` • ${visit.timezone}` : ""}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                    <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                        <DeviceIcon deviceType={visit.deviceType} />
+                        <span>
+                          {visit.os} • {visit.browser}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {visit.screenSize || "—"}
+                        {visit.language ? ` • ${visit.language}` : ""}
+                      </div>
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <div className="font-semibold text-slate-800 dark:text-slate-200">
+                        {visit.locationLabel}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        {visit.maskedIp || "—"}
+                        {visit.timezone ? ` • ${visit.timezone}` : ""}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -1141,6 +1451,7 @@ export function VisitorAnalyticsDashboard({
       {/* Visitor Journey Native Modal */}
       <dialog
         ref={dialogRef}
+        {...({ closedby: "any" } as Record<string, string>)}
         onCancel={(e) => {
           e.preventDefault();
           closeVisitorModal();
@@ -1186,10 +1497,10 @@ export function VisitorAnalyticsDashboard({
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
                   <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    সেশন সংখ্যা
+                    সেশন ও গড় সময়
                   </div>
-                  <div className="mt-1 text-xl font-bold tabular-nums-bn">
-                    {toBengaliNumber(journey.totalSessions)}
+                  <div className="mt-1 text-sm font-bold tabular-nums-bn">
+                    {toBengaliNumber(journey.totalSessions)} সেশন • {formatDurationBn(journey.avgDurationSeconds)}
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
@@ -1262,6 +1573,20 @@ export function VisitorAnalyticsDashboard({
                         <span>{v.path}</span>
                         <span>•</span>
                         <span>{v.referrerSource}</span>
+                        {v.durationSeconds > 0 && (
+                          <>
+                            <span>•</span>
+                            <span className="font-semibold text-blue-700 dark:text-blue-300">
+                              পাঠ: {formatDurationBn(v.durationSeconds)}
+                            </span>
+                          </>
+                        )}
+                        {v.maxScrollPct > 0 && (
+                          <>
+                            <span>•</span>
+                            <span>স্ক্রল: {toBengaliNumber(v.maxScrollPct)}%</span>
+                          </>
+                        )}
                         {v.viewportSize && (
                           <>
                             <span>•</span>
@@ -1282,41 +1607,109 @@ export function VisitorAnalyticsDashboard({
         </div>
       </dialog>
 
-      {/* Retention Purge Confirmation <dialog> */}
+      {/* Visitor Data Cleanup & Reset <dialog> */}
       <dialog
         ref={purgeDialogRef}
         {...({ closedby: "any" } as Record<string, string>)}
         aria-labelledby="purge-logs-title"
         onCancel={(e) => {
           e.preventDefault();
-          purgeDialogRef.current?.close();
+          closePurgeModal();
         }}
-        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        className="m-auto w-[min(94vw,490px)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       >
-        <h3 id="purge-logs-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
-          ৯০ দিনের পুরোনো লগ পরিষ্কার করবেন?
-        </h3>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          ৯০ দিনের বেশি পুরোনো সকল ভিজিটর রেকর্ড ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলা হবে। এতে আপনার PostgreSQL স্টোরেজ সাশ্রয় হবে, তবে সাম্প্রতিক ৯০ দিনের সব তথ্য অক্ষুণ্ণ থাকবে।
-        </p>
-        <div className="mt-6 flex items-center justify-end gap-2.5">
-          <form method="dialog">
-            <button
-              type="submit"
-              autoFocus
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              বাতিল করুন
-            </button>
-          </form>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="purge-logs-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              ভিজিটর ডাটা ব্যবস্থাপনা ও পরিষ্কার
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              ডেমো বা টেস্ট রেকর্ড বাদ দিয়ে শুধুমাত্র প্রকৃত (Original) ভিজিটর ডাটা সংরক্ষণ করুন।
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => void handleConfirmPurgeOldLogs()}
-            disabled={purging}
-            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60"
+            onClick={closePurgeModal}
+            aria-label="বন্ধ করুন"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
           >
-            {purging ? "পরিষ্কার হচ্ছে..." : "হ্যাঁ, পরিষ্কার করুন"}
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30">
+            <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              ১. ডেমো ও লোকালহোস্ট টেস্ট রেকর্ড মুছুন
+            </div>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+              Localhost IP এবং demo_/test_/seed_ আইডিযুক্ত পরীক্ষামূলক ভিজিটর লগগুলো মুছে ফেলা হবে।
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleCleanupData("demo")}
+              disabled={purging}
+              className="mt-2.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+            >
+              {purging ? "প্রক্রিয়াধীন..." : "ডেমো / টেস্ট ডাটা মুছুন"}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+            <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              ২. ৯০ দিনের পুরোনো লগ পরিষ্কার করুন
+            </div>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+              সাম্প্রতিক ৯০ দিনের রিয়েল ভিজিটর ডাটা রেখে এর চেয়ে পুরোনো লগগুলো মুছে ডাটাবেস হালকা রাখুন।
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleCleanupData("older")}
+              disabled={purging}
+              className="mt-2.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-900 disabled:opacity-60 dark:bg-slate-700 dark:hover:bg-slate-600"
+            >
+              {purging ? "প্রক্রিয়াধীন..." : "৯০+ দিনের লগ মুছুন"}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5 dark:border-red-800/60 dark:bg-red-950/30">
+            <div className="flex items-center gap-1.5 text-sm font-bold text-red-800 dark:text-red-300">
+              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              <span>৩. সকল ভিজিটর লগ রিসেট করুন</span>
+            </div>
+            <p className="mt-0.5 text-xs text-red-700/90 dark:text-red-300/80">
+              ডাটাবেসের সকল ভিজিটর রেকর্ড স্থায়ীভাবে মুছে একদম শূন্য থেকে নতুন রিয়েল ডাটা সংগ্রহ শুরু হবে।
+            </p>
+            {!confirmResetAll ? (
+              <button
+                type="button"
+                onClick={() => setConfirmResetAll(true)}
+                disabled={purging}
+                className="mt-2.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 dark:border-red-700 dark:bg-slate-900 dark:text-red-300"
+              >
+                সব ডাটা রিসেট করতে চাই...
+              </button>
+            ) : (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCleanupData("all")}
+                  disabled={purging}
+                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {purging ? "মুছে ফেলা হচ্ছে..." : "হ্যাঁ, সব ভিজিটর লগ স্থায়ীভাবে মুছুন"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetAll(false)}
+                  disabled={purging}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  বাতিল
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </dialog>
     </div>

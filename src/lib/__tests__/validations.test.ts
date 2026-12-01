@@ -48,6 +48,9 @@ describe("validation schemas & URL guards", () => {
       expect(result.success).toBe(false);
     }
 
+    const withoutSlug = createArticleSchema.safeParse(basePayload);
+    expect(withoutSlug.success).toBe(true);
+
     const good = createArticleSchema.safeParse({
       ...basePayload,
       slug: "Broiler Market 2026",

@@ -1,15 +1,23 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type ArticleCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getHumanPathLabel } from "@/lib/analytics";
+import {
+  extractArticleNewsNumberFromPath,
+  extractArticleSlugFromPath,
+  formatLocationLabel,
+  getHumanPathLabel,
+} from "@/lib/analytics";
 import { toBengaliNumber } from "@/lib/bengali";
+import { getArticleHref } from "@/lib/site";
 
 export type AnalyticsRange = "today" | "7d" | "30d" | "all";
+export type AnalyticsCleanupMode = "older" | "demo" | "all";
 
 export interface AnalyticsQueryOptions {
   range?: AnalyticsRange;
   device?: string;
   source?: string;
   query?: string;
+  excludeLocalhost?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -36,10 +44,12 @@ export interface HourlyPoint {
 
 export interface TopArticleStat {
   slug: string;
+  href: string;
   title: string;
   category: string | null;
   views: number;
   uniqueVisitors: number;
+  avgDurationSeconds: number;
   published: boolean;
   exists: boolean;
 }
@@ -49,6 +59,13 @@ export interface TopPageStat {
   label: string;
   views: number;
   uniqueVisitors: number;
+  avgDurationSeconds: number;
+}
+
+export interface ActivePageStat {
+  path: string;
+  label: string;
+  activeReaders: number;
 }
 
 export interface SerializedPageVisit {
@@ -70,11 +87,14 @@ export interface SerializedPageVisit {
   country: string | null;
   region: string | null;
   city: string | null;
+  locationLabel: string;
   maskedIp: string | null;
   screenSize: string | null;
   viewportSize: string | null;
   language: string | null;
   timezone: string | null;
+  durationSeconds: number;
+  maxScrollPct: number;
   visitedAt: string;
 }
 
@@ -82,6 +102,7 @@ export interface VisitorJourneyResult {
   visitorId: string;
   totalViews: number;
   totalSessions: number;
+  avgDurationSeconds: number;
   firstSeen: string;
   lastSeen: string;
   devices: string[];
@@ -139,6 +160,19 @@ export function getRangeStartDate(range: AnalyticsRange, now = new Date()): Date
   }
 }
 
+function getPreviousWindowBounds(
+  range: AnalyticsRange,
+  now = new Date()
+): { prevStart: Date; prevEnd: Date } | null {
+  const currentStart = getRangeStartDate(range, now);
+  if (!currentStart) return null;
+  const elapsedMs = Math.max(DAY_MS, now.getTime() - currentStart.getTime());
+  return {
+    prevStart: new Date(currentStart.getTime() - elapsedMs),
+    prevEnd: currentStart,
+  };
+}
+
 function formatDhakaDateKey(date: Date): string {
   const dhaka = new Date(date.getTime() + DHAKA_OFFSET_MS);
   const y = dhaka.getUTCFullYear();
@@ -172,18 +206,50 @@ const DEVICE_LABELS_BN: Record<string, string> = {
   tablet: "ট্যাবলেট",
 };
 
-async function buildArticleTitleMap(slugs: string[]): Promise<Record<string, string>> {
-  const uniqueSlugs = Array.from(new Set(slugs.filter(Boolean)));
-  if (uniqueSlugs.length === 0) return {};
+async function buildArticleTitleMap(
+  refs: Array<{ path?: string; articleSlug?: string | null }>
+): Promise<Record<string, string>> {
+  const slugs = new Set<string>();
+  const newsNumbers = new Set<number>();
+
+  for (const ref of refs) {
+    if (ref.articleSlug) {
+      if (/^\d+$/.test(ref.articleSlug)) {
+        const num = Number(ref.articleSlug);
+        if (Number.isSafeInteger(num) && num > 0) newsNumbers.add(num);
+      } else {
+        slugs.add(ref.articleSlug);
+      }
+    }
+    if (ref.path) {
+      const num = extractArticleNewsNumberFromPath(ref.path);
+      if (num !== null) newsNumbers.add(num);
+      const slug = extractArticleSlugFromPath(ref.path);
+      if (slug && !/^\d+$/.test(slug)) slugs.add(slug);
+    }
+  }
+
+  if (slugs.size === 0 && newsNumbers.size === 0) return {};
+
+  const orConditions: Prisma.ArticleWhereInput[] = [];
+  if (slugs.size > 0) {
+    orConditions.push({ slug: { in: Array.from(slugs) } });
+  }
+  if (newsNumbers.size > 0) {
+    orConditions.push({ newsNumber: { in: Array.from(newsNumbers) } });
+  }
 
   const articles = await prisma.article.findMany({
-    where: { slug: { in: uniqueSlugs } },
-    select: { slug: true, title: true },
+    where: { OR: orConditions },
+    select: { slug: true, newsNumber: true, title: true },
   });
 
   const map: Record<string, string> = {};
   for (const a of articles) {
     map[a.slug] = a.title;
+    if (a.newsNumber !== null) {
+      map[String(a.newsNumber)] = a.title;
+    }
   }
   return map;
 }
@@ -192,6 +258,7 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
   const now = new Date();
   const range = parseAnalyticsRange(options.range);
   const since = getRangeStartDate(range, now);
+  const prevWindow = getPreviousWindowBounds(range, now);
   const todayStart = getDhakaStartOfTodayUtc(now);
   const activeCutoff = new Date(now.getTime() - 15 * 60 * 1000);
 
@@ -200,6 +267,7 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
   const sourceFilter =
     options.source && options.source !== "all" ? options.source.trim() : undefined;
   const query = options.query?.trim() || "";
+  const excludeLocalhost = Boolean(options.excludeLocalhost);
 
   const requestedPage =
     typeof options.page === "number" && Number.isFinite(options.page) && options.page > 0
@@ -212,9 +280,14 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
       ? Math.min(Math.floor(options.pageSize), 100)
       : 25;
 
-  const rangeWhere: Prisma.PageVisitWhereInput = since
-    ? { visitedAt: { gte: since } }
+  const localhostWhere: Prisma.PageVisitWhereInput = excludeLocalhost
+    ? { NOT: { maskedIp: "Localhost" } }
     : {};
+
+  const rangeWhere: Prisma.PageVisitWhereInput = {
+    ...(since ? { visitedAt: { gte: since } } : {}),
+    ...localhostWhere,
+  };
 
   const tableWhere: Prisma.PageVisitWhereInput = {
     ...rangeWhere,
@@ -237,34 +310,55 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
       : {}),
   };
 
-  const sinceFilterSql = since
-    ? Prisma.sql`WHERE visited_at >= ${since}`
-    : Prisma.empty;
+  const nonLocalSqlCond = excludeLocalhost
+    ? Prisma.sql`(masked_ip IS NULL OR masked_ip <> 'Localhost')`
+    : Prisma.sql`TRUE`;
+
+  const nonLocalPvSqlCond = excludeLocalhost
+    ? Prisma.sql`(pv.masked_ip IS NULL OR pv.masked_ip <> 'Localhost')`
+    : Prisma.sql`TRUE`;
 
   const sinceCondSql = since
-    ? Prisma.sql`visited_at >= ${since}`
-    : Prisma.sql`TRUE`;
+    ? Prisma.sql`visited_at >= ${since} AND ${nonLocalSqlCond}`
+    : nonLocalSqlCond;
+
+  const whereRangeSql = since
+    ? Prisma.sql`WHERE visited_at >= ${since} AND ${nonLocalSqlCond}`
+    : excludeLocalhost
+      ? Prisma.sql`WHERE ${nonLocalSqlCond}`
+      : Prisma.empty;
 
   const outerCutoff = since
     ? new Date(
-        Math.min(since.getTime(), todayStart.getTime(), activeCutoff.getTime())
+        Math.min(
+          since.getTime(),
+          todayStart.getTime(),
+          activeCutoff.getTime(),
+          prevWindow ? prevWindow.prevStart.getTime() : since.getTime()
+        )
       )
     : null;
   const outerSinceSql = outerCutoff
-    ? Prisma.sql`WHERE visited_at >= ${outerCutoff}`
-    : Prisma.empty;
+    ? Prisma.sql`WHERE visited_at >= ${outerCutoff} AND ${nonLocalSqlCond}`
+    : excludeLocalhost
+      ? Prisma.sql`WHERE ${nonLocalSqlCond}`
+      : Prisma.empty;
 
   const trendSince =
     since ?? new Date(todayStart.getTime() - 29 * DAY_MS);
 
   const [
     kpiRows,
+    sessionStatsRows,
+    visitorLoyaltyRows,
     breakdownRows,
     dailyRawRows,
     hourlyRawRows,
     topArticleRawRows,
     topPageRawRows,
+    activePageRawRows,
     tableTotalCount,
+    localhostRowsCount,
   ] = await Promise.all([
     prisma.$queryRaw<
       Array<{
@@ -274,21 +368,88 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
         total_sessions: number;
         today_unique: number;
         active_now: number;
+        active_sessions_now: number;
         mobile_count: number;
+        avg_duration_seconds: number;
+        avg_scroll_pct: number;
+        prev_views: number;
+        prev_unique: number;
       }>
     >(
       Prisma.sql`
         SELECT
           COUNT(*) FILTER (WHERE ${sinceCondSql})::int AS total_views,
-          COUNT(*) FILTER (WHERE visited_at >= ${todayStart})::int AS today_views,
+          COUNT(*) FILTER (WHERE visited_at >= ${todayStart} AND ${nonLocalSqlCond})::int AS today_views,
           COUNT(DISTINCT visitor_id) FILTER (WHERE ${sinceCondSql})::int AS unique_visitors,
           COUNT(DISTINCT session_id) FILTER (WHERE ${sinceCondSql})::int AS total_sessions,
-          COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${todayStart})::int AS today_unique,
-          COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${activeCutoff})::int AS active_now,
-          COUNT(*) FILTER (WHERE ${sinceCondSql} AND device_type = 'mobile')::int AS mobile_count
+          COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${todayStart} AND ${nonLocalSqlCond})::int AS today_unique,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${activeCutoff} AND ${nonLocalSqlCond})::int AS active_now,
+          COUNT(DISTINCT session_id) FILTER (WHERE visited_at >= ${activeCutoff} AND ${nonLocalSqlCond})::int AS active_sessions_now,
+          COUNT(*) FILTER (WHERE ${sinceCondSql} AND device_type = 'mobile')::int AS mobile_count,
+          COALESCE(ROUND(AVG(duration_seconds) FILTER (WHERE ${sinceCondSql} AND duration_seconds > 0)), 0)::int AS avg_duration_seconds,
+          COALESCE(ROUND(AVG(max_scroll_pct) FILTER (WHERE ${sinceCondSql} AND max_scroll_pct > 0)), 0)::int AS avg_scroll_pct,
+          ${
+            prevWindow
+              ? Prisma.sql`COUNT(*) FILTER (WHERE visited_at >= ${prevWindow.prevStart} AND visited_at < ${prevWindow.prevEnd} AND ${nonLocalSqlCond})::int`
+              : Prisma.sql`0::int`
+          } AS prev_views,
+          ${
+            prevWindow
+              ? Prisma.sql`COUNT(DISTINCT visitor_id) FILTER (WHERE visited_at >= ${prevWindow.prevStart} AND visited_at < ${prevWindow.prevEnd} AND ${nonLocalSqlCond})::int`
+              : Prisma.sql`0::int`
+          } AS prev_unique
         FROM page_visits
         ${outerSinceSql}
       `
+    ),
+    prisma.$queryRaw<
+      Array<{ total_sessions: number; single_page_sessions: number }>
+    >(
+      Prisma.sql`
+        SELECT
+          COUNT(*)::int AS total_sessions,
+          COUNT(*) FILTER (WHERE page_count = 1)::int AS single_page_sessions
+        FROM (
+          SELECT session_id, COUNT(*)::int AS page_count
+          FROM page_visits
+          ${whereRangeSql}
+          GROUP BY session_id
+        ) s
+      `
+    ),
+    prisma.$queryRaw<
+      Array<{ new_visitors: number; returning_visitors: number }>
+    >(
+      since
+        ? Prisma.sql`
+            WITH range_visitors AS (
+              SELECT DISTINCT visitor_id
+              FROM page_visits
+              ${whereRangeSql}
+            ),
+            first_seen AS (
+              SELECT pv.visitor_id, MIN(pv.visited_at) AS first_at
+              FROM page_visits pv
+              INNER JOIN range_visitors rv ON rv.visitor_id = pv.visitor_id
+              WHERE ${nonLocalPvSqlCond}
+              GROUP BY pv.visitor_id
+            )
+            SELECT
+              COUNT(*) FILTER (WHERE first_at >= ${since})::int AS new_visitors,
+              COUNT(*) FILTER (WHERE first_at < ${since})::int AS returning_visitors
+            FROM first_seen
+          `
+        : Prisma.sql`
+            SELECT
+              COUNT(*) FILTER (WHERE session_cnt = 1)::int AS new_visitors,
+              COUNT(*) FILTER (WHERE session_cnt > 1)::int AS returning_visitors
+            FROM (
+              SELECT visitor_id, COUNT(DISTINCT session_id)::int AS session_cnt
+              FROM page_visits
+              ${whereRangeSql}
+              GROUP BY visitor_id
+            ) v
+          `
     ),
     prisma.$queryRaw<
       Array<{
@@ -319,7 +480,7 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
           city,
           COUNT(*)::int AS cnt
         FROM page_visits
-        ${sinceFilterSql}
+        ${whereRangeSql}
         GROUP BY GROUPING SETS (
           (device_type),
           (browser),
@@ -339,7 +500,7 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
           COUNT(*)::int AS views,
           COUNT(DISTINCT visitor_id)::int AS unique_visitors
         FROM page_visits
-        WHERE visited_at >= ${trendSince}
+        WHERE visited_at >= ${trendSince} AND ${nonLocalSqlCond}
         GROUP BY day_key
         ORDER BY day_key ASC
       `
@@ -350,16 +511,19 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
           EXTRACT(HOUR FROM visited_at AT TIME ZONE 'Asia/Dhaka')::int AS hour_num,
           COUNT(*)::int AS views
         FROM page_visits
-        ${sinceFilterSql}
+        ${whereRangeSql}
         GROUP BY hour_num
         ORDER BY hour_num ASC
       `
     ),
     prisma.$queryRaw<
       Array<{
-        article_slug: string;
+        article_key: string;
         views: number;
         unique_visitors: number;
+        avg_duration_seconds: number;
+        article_slug: string | null;
+        article_news_number: number | null;
         article_title: string | null;
         article_category: string | null;
         article_published: boolean;
@@ -368,41 +532,67 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
     >(
       Prisma.sql`
         SELECT
-          pv.article_slug,
+          COALESCE(a.slug, pv.article_slug) AS article_key,
           COUNT(*)::int AS views,
           COUNT(DISTINCT pv.visitor_id)::int AS unique_visitors,
+          COALESCE(ROUND(AVG(pv.duration_seconds) FILTER (WHERE pv.duration_seconds > 0)), 0)::int AS avg_duration_seconds,
+          a.slug AS article_slug,
+          a.news_number AS article_news_number,
           a.title AS article_title,
           a.category::text AS article_category,
           COALESCE(a.published, false) AS article_published,
           (a.id IS NOT NULL) AS article_exists
         FROM page_visits pv
-        LEFT JOIN articles a ON a.slug = pv.article_slug
+        LEFT JOIN articles a
+          ON (a.slug = pv.article_slug OR a.news_number::text = pv.article_slug)
         WHERE pv.article_slug IS NOT NULL
           AND pv.article_slug <> ''
           AND pv.article_slug !~* '\.(php|env|txt|xml|json|js|css|map|ico|png|jpe?g|webp|gif|svg)$'
           AND POSITION('..' IN pv.article_slug) = 0
+          AND ${nonLocalPvSqlCond}
           ${since ? Prisma.sql`AND pv.visited_at >= ${since}` : Prisma.empty}
-        GROUP BY pv.article_slug, a.id, a.title, a.category, a.published
+        GROUP BY COALESCE(a.slug, pv.article_slug), a.id, a.slug, a.news_number, a.title, a.category, a.published
         ORDER BY views DESC
         LIMIT 8
       `
     ),
     prisma.$queryRaw<
-      Array<{ path: string; views: number; unique_visitors: number }>
+      Array<{
+        path: string;
+        views: number;
+        unique_visitors: number;
+        avg_duration_seconds: number;
+      }>
     >(
       Prisma.sql`
         SELECT
           path,
           COUNT(*)::int AS views,
-          COUNT(DISTINCT visitor_id)::int AS unique_visitors
+          COUNT(DISTINCT visitor_id)::int AS unique_visitors,
+          COALESCE(ROUND(AVG(duration_seconds) FILTER (WHERE duration_seconds > 0)), 0)::int AS avg_duration_seconds
         FROM page_visits
-        ${sinceFilterSql}
+        ${whereRangeSql}
         GROUP BY path
         ORDER BY views DESC
         LIMIT 8
       `
     ),
+    prisma.$queryRaw<
+      Array<{ path: string; active_readers: number }>
+    >(
+      Prisma.sql`
+        SELECT
+          path,
+          COUNT(DISTINCT visitor_id)::int AS active_readers
+        FROM page_visits
+        WHERE visited_at >= ${activeCutoff} AND ${nonLocalSqlCond}
+        GROUP BY path
+        ORDER BY active_readers DESC, MAX(visited_at) DESC
+        LIMIT 4
+      `
+    ),
     prisma.pageVisit.count({ where: tableWhere }),
+    prisma.pageVisit.count({ where: { maskedIp: "Localhost" } }),
   ]);
 
   const totalPages = Math.max(1, Math.ceil(tableTotalCount / pageSize));
@@ -415,18 +605,19 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
     take: pageSize,
   });
 
-  // Collect article slugs referenced in topPages and recentRows (topArticles already joined!)
-  const pageAndRecentSlugs = [
-    ...topPageRawRows
-      .filter((p) => p.path.startsWith("/news/"))
-      .map((p) => p.path.slice("/news/".length).split("/")[0] || ""),
-    ...recentRows.map((r) => r.articleSlug || ""),
-  ];
+  const articleTitleMap = await buildArticleTitleMap([
+    ...topPageRawRows.map((p) => ({ path: p.path })),
+    ...activePageRawRows.map((p) => ({ path: p.path })),
+    ...recentRows.map((r) => ({ path: r.path, articleSlug: r.articleSlug })),
+  ]);
 
-  const articleTitleMap = await buildArticleTitleMap(pageAndRecentSlugs);
   for (const row of topArticleRawRows) {
     if (row.article_title) {
-      articleTitleMap[row.article_slug] = row.article_title;
+      if (row.article_slug) articleTitleMap[row.article_slug] = row.article_title;
+      if (row.article_news_number !== null) {
+        articleTitleMap[String(row.article_news_number)] = row.article_title;
+      }
+      articleTitleMap[row.article_key] = row.article_title;
     }
   }
 
@@ -437,12 +628,51 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
   const totalSessions = kpi?.total_sessions ?? 0;
   const todayUnique = kpi?.today_unique ?? 0;
   const activeNow = kpi?.active_now ?? 0;
+  const activeSessionsNow = kpi?.active_sessions_now ?? 0;
   const mobileCount = kpi?.mobile_count ?? 0;
+  const avgDurationSeconds = kpi?.avg_duration_seconds ?? 0;
+  const avgScrollPct = kpi?.avg_scroll_pct ?? 0;
+  const prevViews = kpi?.prev_views ?? 0;
+  const prevUnique = kpi?.prev_unique ?? 0;
+
+  const viewsDeltaPct =
+    prevWindow && prevViews > 0
+      ? Math.round(((totalViews - prevViews) / prevViews) * 100)
+      : null;
+  const uniqueDeltaPct =
+    prevWindow && prevUnique > 0
+      ? Math.round(((uniqueVisitors - prevUnique) / prevUnique) * 100)
+      : null;
+
+  const sessionStats = sessionStatsRows[0];
+  const bounceRatePct =
+    sessionStats && sessionStats.total_sessions > 0
+      ? toPercent(sessionStats.single_page_sessions, sessionStats.total_sessions)
+      : 0;
+
+  const loyalty = visitorLoyaltyRows[0];
+  const newVisitors = loyalty?.new_visitors ?? 0;
+  const returningVisitors = loyalty?.returning_visitors ?? 0;
 
   const deviceGroups = breakdownRows.filter((r) => r.kind === "device" && r.device_type !== null);
-  const browserGroups = breakdownRows.filter((r) => r.kind === "browser" && r.browser !== null).slice(0, 7);
-  const osGroups = breakdownRows.filter((r) => r.kind === "os" && r.os !== null).slice(0, 7);
-  const sourceGroups = breakdownRows.filter((r) => r.kind === "source" && r.referrer_source !== null).slice(0, 8);
+  const browserGroups = breakdownRows
+    .filter((r) => r.kind === "browser" && r.browser !== null)
+    .slice(0, 7);
+  const osGroups = breakdownRows
+    .filter((r) => r.kind === "os" && r.os !== null)
+    .slice(0, 7);
+
+  // Separate external acquisition sources from internal SPA transitions so acquisition % is clean
+  const allSourceGroups = breakdownRows.filter(
+    (r) => r.kind === "source" && r.referrer_source !== null
+  );
+  const externalSourceGroups = allSourceGroups
+    .filter((r) => r.referrer_source !== "Internal")
+    .slice(0, 8);
+  const externalTotalViews = externalSourceGroups.reduce((sum, r) => sum + r.cnt, 0);
+  const internalNavCount =
+    allSourceGroups.find((r) => r.referrer_source === "Internal")?.cnt ?? 0;
+
   const locationRows = breakdownRows.filter((r) => r.kind === "location").slice(0, 8);
 
   // Build continuous daily series
@@ -492,40 +722,57 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
     pct: toPercent(g.cnt, totalViews),
   }));
 
-  const sources: BreakdownItem[] = sourceGroups.map((g) => ({
+  const sources: BreakdownItem[] = externalSourceGroups.map((g) => ({
     label: g.referrer_source ?? "Direct",
     count: g.cnt,
-    pct: toPercent(g.cnt, totalViews),
+    pct: toPercent(g.cnt, externalTotalViews > 0 ? externalTotalViews : totalViews),
   }));
 
-  const locations: BreakdownItem[] = locationRows.map((r) => {
-    const label = r.city && r.country
-      ? `${r.city}, ${r.country}`
-      : r.country
-        ? r.country
-        : "লোকাল / অজানা";
+  const locations: BreakdownItem[] = locationRows.map((r) => ({
+    label: formatLocationLabel(r.country, r.city),
+    count: r.cnt,
+    pct: toPercent(r.cnt, totalViews),
+  }));
+
+  const topArticles: TopArticleStat[] = topArticleRawRows.map((r) => {
+    const resolvedSlug = r.article_slug ?? r.article_key;
+    const cat = r.article_category as ArticleCategory | null;
+    const href =
+      r.article_exists && cat
+        ? getArticleHref({
+            slug: resolvedSlug,
+            category: cat,
+            newsNumber: r.article_news_number,
+          })
+        : `/news/${resolvedSlug}`;
+    const previewHref =
+      r.article_exists && !r.article_published ? `${href}?preview=true` : href;
+
     return {
-      label,
-      count: r.cnt,
-      pct: toPercent(r.cnt, totalViews),
+      slug: resolvedSlug,
+      href: previewHref,
+      title: r.article_title ?? r.article_key,
+      category: r.article_category ?? null,
+      views: r.views,
+      uniqueVisitors: r.unique_visitors,
+      avgDurationSeconds: r.avg_duration_seconds,
+      published: Boolean(r.article_published),
+      exists: Boolean(r.article_exists),
     };
   });
-
-  const topArticles: TopArticleStat[] = topArticleRawRows.map((r) => ({
-    slug: r.article_slug,
-    title: r.article_title ?? r.article_slug,
-    category: r.article_category ?? null,
-    views: r.views,
-    uniqueVisitors: r.unique_visitors,
-    published: Boolean(r.article_published),
-    exists: Boolean(r.article_exists),
-  }));
 
   const topPages: TopPageStat[] = topPageRawRows.map((r) => ({
     path: r.path,
     label: getHumanPathLabel(r.path, articleTitleMap),
     views: r.views,
     uniqueVisitors: r.unique_visitors,
+    avgDurationSeconds: r.avg_duration_seconds,
+  }));
+
+  const activePages: ActivePageStat[] = activePageRawRows.map((r) => ({
+    path: r.path,
+    label: getHumanPathLabel(r.path, articleTitleMap),
+    activeReaders: r.active_readers,
   }));
 
   const items: SerializedPageVisit[] = recentRows.map((row) => ({
@@ -547,27 +794,41 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
     country: row.country,
     region: row.region,
     city: row.city,
+    locationLabel: formatLocationLabel(row.country, row.city),
     maskedIp: row.maskedIp,
     screenSize: row.screenSize,
     viewportSize: row.viewportSize,
     language: row.language,
     timezone: row.timezone,
+    durationSeconds: row.durationSeconds,
+    maxScrollPct: row.maxScrollPct,
     visitedAt: row.visitedAt.toISOString(),
   }));
 
   return {
     range,
     generatedAt: now.toISOString(),
+    excludeLocalhost,
+    localhostRowsCount,
     summary: {
       totalViews,
       uniqueVisitors,
       totalSessions,
       activeNow,
+      activeSessionsNow,
       todayViews,
       todayUnique,
       avgPagesPerSession:
         totalSessions > 0 ? Math.round((totalViews / totalSessions) * 10) / 10 : 0,
       mobileSharePct: toPercent(mobileCount, totalViews),
+      avgDurationSeconds,
+      avgScrollPct,
+      bounceRatePct,
+      newVisitors,
+      returningVisitors,
+      viewsDeltaPct,
+      uniqueDeltaPct,
+      internalNavCount,
     },
     dailySeries,
     hourlyDistribution,
@@ -578,6 +839,7 @@ export async function getVisitorAnalyticsDashboard(options: AnalyticsQueryOption
       sources,
       locations,
     },
+    activePages,
     topArticles,
     topPages,
     recentVisits: {
@@ -605,18 +867,24 @@ export async function getVisitorJourney(visitorId: string): Promise<VisitorJourn
   const [totalViews, aggRows, titleMap] = await Promise.all([
     prisma.pageVisit.count({ where: { visitorId: cleanId } }),
     prisma.$queryRaw<
-      Array<{ total_sessions: number; first_seen: Date; last_seen: Date }>
+      Array<{
+        total_sessions: number;
+        avg_duration_seconds: number;
+        first_seen: Date;
+        last_seen: Date;
+      }>
     >(
       Prisma.sql`
         SELECT
           COUNT(DISTINCT session_id)::int AS total_sessions,
+          COALESCE(ROUND(AVG(duration_seconds) FILTER (WHERE duration_seconds > 0)), 0)::int AS avg_duration_seconds,
           MIN(visited_at) AS first_seen,
           MAX(visited_at) AS last_seen
         FROM page_visits
         WHERE visitor_id = ${cleanId}
       `
     ),
-    buildArticleTitleMap(visits.map((v) => v.articleSlug || "")),
+    buildArticleTitleMap(visits.map((v) => ({ path: v.path, articleSlug: v.articleSlug }))),
   ]);
 
   const devices = Array.from(
@@ -626,9 +894,9 @@ export async function getVisitorJourney(visitorId: string): Promise<VisitorJourn
     new Set(
       visits
         .map((v) =>
-          v.city && v.country
-            ? `${v.city}, ${v.country}`
-            : v.country || v.maskedIp || "লোকাল / অজানা"
+          v.country || v.city
+            ? formatLocationLabel(v.country, v.city)
+            : v.maskedIp || "লোকাল / অজানা"
         )
         .filter(Boolean)
     )
@@ -654,11 +922,14 @@ export async function getVisitorJourney(visitorId: string): Promise<VisitorJourn
     country: row.country,
     region: row.region,
     city: row.city,
+    locationLabel: formatLocationLabel(row.country, row.city),
     maskedIp: row.maskedIp,
     screenSize: row.screenSize,
     viewportSize: row.viewportSize,
     language: row.language,
     timezone: row.timezone,
+    durationSeconds: row.durationSeconds,
+    maxScrollPct: row.maxScrollPct,
     visitedAt: row.visitedAt.toISOString(),
   }));
 
@@ -667,6 +938,7 @@ export async function getVisitorJourney(visitorId: string): Promise<VisitorJourn
     visitorId: cleanId,
     totalViews,
     totalSessions: agg?.total_sessions ?? 1,
+    avgDurationSeconds: agg?.avg_duration_seconds ?? 0,
     firstSeen: (agg?.first_seen ?? visits[visits.length - 1].visitedAt).toISOString(),
     lastSeen: (agg?.last_seen ?? visits[0].visitedAt).toISOString(),
     devices,
@@ -702,6 +974,44 @@ export async function purgeOldPageVisits(olderThanDays = 90): Promise<{
   };
 }
 
+export async function deleteVisitorAnalyticsData(options: {
+  mode: AnalyticsCleanupMode;
+  olderThanDays?: number;
+}): Promise<{
+  mode: AnalyticsCleanupMode;
+  deletedCount: number;
+  olderThanDays?: number;
+  cutoffIso?: string;
+}> {
+  if (options.mode === "demo") {
+    const result = await prisma.pageVisit.deleteMany({
+      where: {
+        OR: [
+          { maskedIp: "Localhost" },
+          { visitorId: { startsWith: "demo_", mode: "insensitive" } },
+          { visitorId: { startsWith: "test_", mode: "insensitive" } },
+          { visitorId: { startsWith: "seed_", mode: "insensitive" } },
+          { visitorId: { startsWith: "sample_", mode: "insensitive" } },
+          { sessionId: { startsWith: "demo_", mode: "insensitive" } },
+          { sessionId: { startsWith: "test_", mode: "insensitive" } },
+        ],
+      },
+    });
+    return { mode: "demo", deletedCount: result.count };
+  }
+
+  if (options.mode === "all") {
+    const result = await prisma.pageVisit.deleteMany({});
+    return { mode: "all", deletedCount: result.count };
+  }
+
+  const olderResult = await purgeOldPageVisits(options.olderThanDays ?? 90);
+  return {
+    mode: "older",
+    ...olderResult,
+  };
+}
+
 export async function exportVisitorLogsCsv(options: AnalyticsQueryOptions = {}): Promise<string> {
   const range = parseAnalyticsRange(options.range);
   const since = getRangeStartDate(range);
@@ -710,10 +1020,12 @@ export async function exportVisitorLogsCsv(options: AnalyticsQueryOptions = {}):
   const sourceFilter =
     options.source && options.source !== "all" ? options.source.trim() : undefined;
   const query = options.query?.trim() || "";
+  const excludeLocalhost = Boolean(options.excludeLocalhost);
 
   const rows = await prisma.pageVisit.findMany({
     where: {
       ...(since ? { visitedAt: { gte: since } } : {}),
+      ...(excludeLocalhost ? { NOT: { maskedIp: "Localhost" } } : {}),
       ...(deviceFilter ? { deviceType: deviceFilter } : {}),
       ...(sourceFilter ? { referrerSource: sourceFilter } : {}),
       ...(query
@@ -746,6 +1058,8 @@ export async function exportVisitorLogsCsv(options: AnalyticsQueryOptions = {}):
     "Country",
     "City",
     "Masked IP",
+    "Duration (Seconds)",
+    "Max Scroll (%)",
     "Screen",
     "Language",
     "Timezone",
@@ -768,6 +1082,8 @@ export async function exportVisitorLogsCsv(options: AnalyticsQueryOptions = {}):
         r.country,
         r.city,
         r.maskedIp,
+        String(r.durationSeconds),
+        String(r.maxScrollPct),
         r.screenSize,
         r.language,
         r.timezone,

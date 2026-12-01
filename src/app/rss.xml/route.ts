@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
-import { getSiteUrl, resolveSiteAssetUrl } from "@/lib/site";
+import { getArticleUrl, getSiteUrl, resolveSiteAssetUrl } from "@/lib/site";
 
 export const revalidate = 300;
 
@@ -30,6 +30,7 @@ export async function GET() {
   let articles: Array<{
     title: string;
     slug: string;
+    newsNumber: number | null;
     excerpt: string;
     category: keyof typeof CATEGORY_BY_KEY;
     sourceName: string;
@@ -45,6 +46,7 @@ export async function GET() {
       select: {
         title: true,
         slug: true,
+        newsNumber: true,
         excerpt: true,
         category: true,
         sourceName: true,
@@ -64,7 +66,7 @@ export async function GET() {
 
   const itemsXml = articles
     .map((article) => {
-      const link = `${siteUrl}/news/${encodeURIComponent(article.slug)}`;
+      const link = encodeURI(getArticleUrl(article));
       const pubDate = (article.publishedAt ?? article.createdAt).toUTCString();
       const catLabel = CATEGORY_BY_KEY[article.category]?.labelBn ?? "পোল্ট্রি সংবাদ";
       const imageUrl = resolveSiteAssetUrl(article.featuredImage);

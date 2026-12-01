@@ -15,6 +15,7 @@ import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { formatBengaliDate, formatReadingTimeBn } from "@/lib/bengali";
 import { sanitizeArticleHtml } from "@/lib/sanitize";
 import {
+  getArticleUrl,
   getSiteUrl,
   isOptimizableImageSrc,
   resolveSiteAssetUrl,
@@ -47,7 +48,7 @@ export function ArticleDetailView({
   );
   const safeHtml = sanitizeArticleHtml(article.content);
   const siteUrl = getSiteUrl();
-  const articleUrl = `${siteUrl}/news/${article.slug}`;
+  const articleUrl = getArticleUrl(article);
   const ogImageUrl = resolveSiteAssetUrl(article.featuredImage);
   const publishedIso = (article.publishedAt ?? article.createdAt).toISOString();
   const modifiedIso = article.updatedAt.toISOString();

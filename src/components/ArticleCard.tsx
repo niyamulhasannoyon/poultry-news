@@ -5,12 +5,13 @@ import type { ArticleCategory } from "@prisma/client";
 import { Clock, Newspaper } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { formatBengaliDate, formatReadingTimeBn } from "@/lib/bengali";
-import { isOptimizableImageSrc } from "@/lib/site";
+import { getArticleHref, isOptimizableImageSrc } from "@/lib/site";
 
 export interface PublicArticleSummary {
   id: string;
   title: string;
   slug: string;
+  newsNumber?: number | null;
   excerpt: string;
   category: ArticleCategory;
   sourceName: string;
@@ -31,11 +32,12 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
     includeWeekday: false,
   });
   const canOptimize = isOptimizableImageSrc(article.featuredImage);
+  const articleHref = getArticleHref(article);
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-500/50 dark:hover:shadow-lg dark:hover:shadow-black/30">
       <Link
-        href={`/news/${article.slug}`}
+        href={articleHref}
         className="relative block aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800"
       >
         <Image
@@ -66,7 +68,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
           </div>
 
           <h3 className="editorial-heading text-lg font-bold leading-snug text-slate-900 group-hover:text-orange-700 dark:text-slate-100 dark:group-hover:text-orange-400">
-            <Link href={`/news/${article.slug}`}>{article.title}</Link>
+            <Link href={articleHref}>{article.title}</Link>
           </h3>
 
           <p className="font-body mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
@@ -80,7 +82,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
             {formatReadingTimeBn(article.readingTimeMinutes)}
           </span>
           <Link
-            href={`/news/${article.slug}`}
+            href={articleHref}
             className="font-bold text-emerald-800 group-hover:text-orange-700 dark:text-emerald-400 dark:group-hover:text-orange-400"
           >
             বিস্তারিত পড়ুন →

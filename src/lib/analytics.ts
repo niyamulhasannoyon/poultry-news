@@ -10,7 +10,7 @@ export interface ParsedUserAgent {
 }
 
 const BOT_UA_PATTERN =
-  /googlebot|bingbot|yandexbot|baiduspider|duckduckbot|applebot|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|slurp|twitterbot|linkedinbot|facebookexternalhit|facebot|telegrambot|discordbot|pinterestbot|uptimerobot|pingdom|curl\/|wget\/|python-requests|go-http-client|node-fetch/i;
+  /googlebot|bingbot|yandexbot|baiduspider|duckduckbot|applebot|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|slurp|twitterbot|linkedinbot|facebookexternalhit|facebot|telegrambot|discordbot|pinterestbot|slackbot|whatsapp\/|bytespider|gptbot|claudebot|anthropic-ai|ccbot|amazonbot|uptimerobot|pingdom|headlesschrome|lighthouse|pagespeed|gtmetrix|scrapy|curl\/|wget\/|python-requests|aiohttp|httpx|go-http-client|node-fetch|undici|axios\/|postmanruntime|insomnia/i;
 
 export function isBotUserAgent(ua: string | null | undefined): boolean {
   if (!ua) return false;
@@ -29,11 +29,11 @@ export function parseUserAgent(ua: string | null | undefined): ParsedUserAgent {
   let deviceType: DeviceCategory = "desktop";
   if (
     /ipad|tablet|playbook|silk|kindle/i.test(raw) ||
-    (/android/i.test(raw) && !/mobile|fban\/fb4a/i.test(raw))
+    (/android/i.test(raw) && !/mobile|fban\/fb4a|orca-android/i.test(raw))
   ) {
     deviceType = "tablet";
   } else if (
-    /mobi|iphone|ipod|android.*mobile|fban\/fb4a|windows phone|blackberry|opera mini|iemobile/i.test(
+    /mobi|iphone|ipod|android.*mobile|fban\/fb4a|orca-android|windows phone|blackberry|opera mini|iemobile|ucbrowser/i.test(
       raw
     )
   ) {
@@ -58,12 +58,20 @@ export function parseUserAgent(ua: string | null | undefined): ParsedUserAgent {
 
   // Browser detection (most specific first)
   let browser = "Other";
-  if (/fban|fbav|fb_iab/i.test(raw)) {
+  if (/messengerforios|orca-android/i.test(raw)) {
+    browser = "Messenger";
+  } else if (/fban|fbav|fb_iab/i.test(raw)) {
     browser = "Facebook App";
   } else if (/instagram/i.test(raw)) {
     browser = "Instagram App";
+  } else if (/bytedancewebview|musical_ly|tiktok/i.test(raw)) {
+    browser = "TikTok";
+  } else if (/gsa\//i.test(raw)) {
+    browser = "Google App";
   } else if (/samsungbrowser/i.test(raw)) {
     browser = "Samsung Internet";
+  } else if (/ucbrowser/i.test(raw)) {
+    browser = "UC Browser";
   } else if (/edg\/|edga\/|edgios\//i.test(raw)) {
     browser = "Edge";
   } else if (/opr\/|opera/i.test(raw)) {
@@ -107,15 +115,38 @@ export function maskIpAddress(ip: string | null | undefined): string | null {
 }
 
 export function extractArticleSlugFromPath(path: string): string | null {
-  const cleanPath = path.split(/[?#]/)[0] || "";
-  if (!cleanPath.startsWith("/news/")) return null;
-  const raw = cleanPath.slice("/news/".length).split("/")[0]?.trim() || "";
-  if (!raw) return null;
-  try {
-    return decodeURIComponent(raw).slice(0, 160);
-  } catch {
-    return raw.slice(0, 160);
+  const cleanPath = (path.split(/[?#]/)[0] || "").trim();
+  if (!cleanPath.startsWith("/")) return null;
+
+  if (cleanPath.startsWith("/news/")) {
+    const raw = cleanPath.slice("/news/".length).split("/")[0]?.trim() || "";
+    if (!raw) return null;
+    try {
+      return decodeURIComponent(raw).slice(0, 160);
+    } catch {
+      return raw.slice(0, 160);
+    }
   }
+
+  const segments = cleanPath.split("/").filter(Boolean);
+  if (segments.length === 2) {
+    const [categorySlug, newsId] = segments;
+    if (CATEGORY_BY_SLUG[categorySlug] && /^\d+$/.test(newsId)) {
+      return newsId.slice(0, 160);
+    }
+  }
+
+  return null;
+}
+
+export function extractArticleNewsNumberFromPath(path: string): number | null {
+  const cleanPath = (path.split(/[?#]/)[0] || "").trim();
+  const segments = cleanPath.split("/").filter(Boolean);
+  if (segments.length !== 2) return null;
+  const [categorySlug, newsId] = segments;
+  if (!CATEGORY_BY_SLUG[categorySlug] || !/^\d+$/.test(newsId)) return null;
+  const parsed = Number(newsId);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
 export function classifyReferrer(input: {
@@ -123,6 +154,7 @@ export function classifyReferrer(input: {
   currentHost?: string | null;
   utmSource?: string | null;
   hasFbclid?: boolean;
+  hasGclid?: boolean;
 }): { referrerSource: string; cleanReferrerUrl: string | null } {
   const utm = (input.utmSource || "").trim().toLowerCase();
   const refRaw = (input.referrerUrl || "").trim();
@@ -148,11 +180,17 @@ export function classifyReferrer(input: {
   if (utm === "whatsapp" || utm === "wa") {
     return { referrerSource: "WhatsApp", cleanReferrerUrl };
   }
-  if (utm === "google") {
+  if (input.hasGclid || utm === "google") {
     return { referrerSource: "Google", cleanReferrerUrl };
   }
   if (utm === "youtube" || utm === "yt") {
     return { referrerSource: "YouTube", cleanReferrerUrl };
+  }
+  if (utm === "telegram" || utm === "tg") {
+    return { referrerSource: "Telegram", cleanReferrerUrl };
+  }
+  if (utm === "tiktok") {
+    return { referrerSource: "TikTok", cleanReferrerUrl };
   }
 
   if (!refHost) {
@@ -175,7 +213,7 @@ export function classifyReferrer(input: {
     return { referrerSource: "Facebook", cleanReferrerUrl };
   }
 
-  if (refHost === "google.com" || refHost.includes(".google.")) {
+  if (refHost === "google.com" || refHost.includes(".google.") || refHost === "news.google.com") {
     return { referrerSource: "Google", cleanReferrerUrl };
   }
 
@@ -193,6 +231,14 @@ export function classifyReferrer(input: {
     refHost === "wa.me"
   ) {
     return { referrerSource: "WhatsApp", cleanReferrerUrl };
+  }
+
+  if (refHost === "t.me" || refHost === "telegram.org" || refHost.endsWith(".telegram.org")) {
+    return { referrerSource: "Telegram", cleanReferrerUrl };
+  }
+
+  if (refHost === "tiktok.com" || refHost.endsWith(".tiktok.com")) {
+    return { referrerSource: "TikTok", cleanReferrerUrl };
   }
 
   if (refHost === "t.co" || refHost === "x.com" || refHost.endsWith("twitter.com")) {
@@ -228,7 +274,9 @@ export function extractGeoFromHeaders(headers: Headers): {
   const country =
     decodeHeader(headers.get("x-vercel-ip-country")) ??
     decodeHeader(headers.get("cf-ipcountry"));
-  const region = decodeHeader(headers.get("x-vercel-ip-country-region"));
+  const region =
+    decodeHeader(headers.get("x-vercel-ip-country-region")) ??
+    decodeHeader(headers.get("cf-region"));
   const city =
     decodeHeader(headers.get("x-vercel-ip-city")) ??
     decodeHeader(headers.get("cf-ipcity"));
@@ -238,6 +286,60 @@ export function extractGeoFromHeaders(headers: Headers): {
     region,
     city,
   };
+}
+
+let cachedRegionDisplayNames: Intl.DisplayNames | null | undefined;
+
+export function formatCountryName(countryCode: string | null | undefined): string | null {
+  const raw = countryCode?.trim();
+  if (!raw) return null;
+  if (/^[A-Za-z]{2}$/.test(raw)) {
+    try {
+      if (cachedRegionDisplayNames === undefined) {
+        cachedRegionDisplayNames = new Intl.DisplayNames(["bn", "en"], { type: "region" });
+      }
+      const localized = cachedRegionDisplayNames?.of(raw.toUpperCase());
+      if (localized && localized !== raw.toUpperCase()) {
+        return localized;
+      }
+    } catch {
+      // Fallback to raw code
+    }
+  }
+  return raw;
+}
+
+export function formatLocationLabel(
+  country?: string | null,
+  city?: string | null
+): string {
+  const countryLabel = formatCountryName(country);
+  const cleanCity = city?.trim() || null;
+  if (cleanCity && countryLabel) {
+    return `${cleanCity}, ${countryLabel}`;
+  }
+  if (countryLabel) return countryLabel;
+  if (cleanCity) return cleanCity;
+  return "লোকাল / অজানা";
+}
+
+export function formatDurationBn(seconds: number | null | undefined): string {
+  const safe = Math.max(0, Math.round(Number(seconds) || 0));
+  if (safe < 60) {
+    return `${toBengaliNumber(safe)} সে.`;
+  }
+  const mins = Math.floor(safe / 60);
+  const remSec = safe % 60;
+  if (mins < 60) {
+    return remSec > 0
+      ? `${toBengaliNumber(mins)} মি. ${toBengaliNumber(remSec)} সে.`
+      : `${toBengaliNumber(mins)} মি.`;
+  }
+  const hrs = Math.floor(mins / 60);
+  const remMin = mins % 60;
+  return remMin > 0
+    ? `${toBengaliNumber(hrs)} ঘ. ${toBengaliNumber(remMin)} মি.`
+    : `${toBengaliNumber(hrs)} ঘ.`;
 }
 
 export function getHumanPathLabel(
@@ -267,12 +369,29 @@ export function getHumanPathLabel(
     if (cat) return `${cat.labelBn}${pageSuffix}`;
   }
 
-  if (cleanPath.startsWith("/news/")) {
-    const slug = extractArticleSlugFromPath(cleanPath);
-    if (slug && articleTitles?.[slug]) {
-      return articleTitles[slug];
+  const newsNumber = extractArticleNewsNumberFromPath(cleanPath);
+  if (newsNumber !== null) {
+    const numKey = String(newsNumber);
+    if (articleTitles?.[numKey]) {
+      return articleTitles[numKey];
     }
-    return slug ? `সংবাদ: ${slug}` : "সংবাদ প্রতিবেদন";
+    const catSlug = cleanPath.split("/").filter(Boolean)[0] || "";
+    const cat = CATEGORY_BY_SLUG[catSlug];
+    return cat
+      ? `${cat.labelBn} • সংবাদ #${toBengaliNumber(newsNumber)}`
+      : `সংবাদ #${toBengaliNumber(newsNumber)}`;
+  }
+
+  const extractedSlug = extractArticleSlugFromPath(cleanPath);
+  if (extractedSlug) {
+    if (articleTitles?.[extractedSlug]) {
+      return articleTitles[extractedSlug];
+    }
+    return `সংবাদ: ${extractedSlug}`;
+  }
+
+  if (cleanPath.startsWith("/news/")) {
+    return "সংবাদ প্রতিবেদন";
   }
 
   return path;

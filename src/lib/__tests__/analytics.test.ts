@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyReferrer,
+  extractArticleNewsNumberFromPath,
   extractArticleSlugFromPath,
+  formatDurationBn,
+  formatLocationLabel,
   getHumanPathLabel,
   isBotUserAgent,
   maskIpAddress,
   parseUserAgent,
 } from "@/lib/analytics";
-import { trackVisitSchema } from "@/lib/validations";
+import { trackEngagementSchema, trackVisitSchema } from "@/lib/validations";
 import { escapeCsvCell } from "@/lib/analytics-data";
 
 describe("visitor analytics helpers", () => {
@@ -124,7 +127,14 @@ describe("visitor analytics helpers", () => {
     expect(extractArticleSlugFromPath("/news/winter-broiler-feed")).toBe(
       "winter-broiler-feed"
     );
+    expect(extractArticleSlugFromPath("/poultry-news/100001")).toBe("100001");
+    expect(extractArticleSlugFromPath("/market-rate/100002?fbclid=123")).toBe(
+      "100002"
+    );
     expect(extractArticleSlugFromPath("/category/market-rate")).toBeNull();
+    expect(extractArticleSlugFromPath("/category/poultry-news")).toBeNull();
+    expect(extractArticleSlugFromPath("/admin/123")).toBeNull();
+    expect(extractArticleSlugFromPath("/poultry-news/not-numeric")).toBeNull();
 
     expect(getHumanPathLabel("/")).toBe("প্রচ্ছদ (হোমপেজ)");
     expect(getHumanPathLabel("/category/market-rate")).toBe("বাজার দর");
@@ -136,6 +146,12 @@ describe("visitor analytics helpers", () => {
     expect(
       getHumanPathLabel("/news/test-slug", { "test-slug": "পোল্ট্রি সংবাদ শিরোনাম" })
     ).toBe("পোল্ট্রি সংবাদ শিরোনাম");
+    expect(
+      getHumanPathLabel("/poultry-news/100001", { "100001": "পোল্ট্রি খামারিদের নতুন সুখবর" })
+    ).toBe("পোল্ট্রি খামারিদের নতুন সুখবর");
+    expect(getHumanPathLabel("/market-rate/100002")).toBe(
+      "বাজার দর • সংবাদ #১০০০০২"
+    );
   });
 
   it("neutralizes CSV formula injection payloads even with leading whitespace", () => {
@@ -176,6 +192,63 @@ describe("visitor analytics helpers", () => {
         path: "/",
         visitorId: "bad id with spaces!",
         sessionId: "s_1234",
+      }).success
+    ).toBe(false);
+  });
+
+  it("handles numeric category article URLs, engagement schema, bots, and Bengali formatting", () => {
+    expect(extractArticleNewsNumberFromPath("/poultry-news/100001")).toBe(100001);
+    expect(extractArticleNewsNumberFromPath("/category/poultry-news")).toBeNull();
+    expect(
+      getHumanPathLabel("/poultry-news/100001", { "100001": "নতুন পোল্ট্রি সংবাদ" })
+    ).toBe("নতুন পোল্ট্রি সংবাদ");
+    expect(getHumanPathLabel("/poultry-news/100001")).toBe("পোল্ট্রি সংবাদ • সংবাদ #১০০০০১");
+
+    expect(isBotUserAgent("Mozilla/5.0 HeadlessChrome/125.0.0.0")).toBe(true);
+    expect(isBotUserAgent("GPTBot/1.0")).toBe(true);
+
+    expect(
+      parseUserAgent("Mozilla/5.0 (Linux; Android 14) [FB_IAB/FB4A;MessengerForiOS]")
+    ).toMatchObject({ browser: "Messenger" });
+
+    expect(
+      classifyReferrer({
+        referrerUrl: null,
+        currentHost: "akhipoultry.com",
+        hasGclid: true,
+      }).referrerSource
+    ).toBe("Google");
+
+    expect(
+      classifyReferrer({
+        referrerUrl: "https://t.me/akhipoultry",
+        currentHost: "akhipoultry.com",
+      }).referrerSource
+    ).toBe("Telegram");
+
+    expect(formatDurationBn(45)).toBe("৪৫ সে.");
+    expect(formatDurationBn(90)).toBe("১ মি. ৩০ সে.");
+    expect(formatLocationLabel("BD", "Dhaka")).toContain("Dhaka,");
+
+    expect(
+      trackEngagementSchema.safeParse({
+        type: "engagement",
+        visitId: "clx1234567890",
+        visitorId: "v_1234567890abcdef",
+        sessionId: "s_1234567890abcdef",
+        durationSeconds: 75,
+        maxScrollPct: 82,
+      }).success
+    ).toBe(true);
+
+    expect(
+      trackEngagementSchema.safeParse({
+        type: "engagement",
+        visitId: "clx1234567890",
+        visitorId: "v_1234567890abcdef",
+        sessionId: "s_1234567890abcdef",
+        durationSeconds: 9999,
+        maxScrollPct: 120,
       }).success
     ).toBe(false);
   });

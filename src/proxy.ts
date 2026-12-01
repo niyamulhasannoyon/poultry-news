@@ -1,24 +1,44 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifyAdminToken } from "@/lib/auth";
+import { CATEGORY_BY_SLUG } from "@/lib/categories";
+
+function extractPreviewIdentifier(pathname: string): string | null {
+  if (pathname.startsWith("/news/")) {
+    const slug = pathname.slice("/news/".length);
+    return slug && !slug.includes("/") ? slug : null;
+  }
+
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === 2) {
+    const [categorySlug, newsId] = segments;
+    if (CATEGORY_BY_SLUG[categorySlug] && /^\d+$/.test(newsId)) {
+      return newsId;
+    }
+  }
+
+  return null;
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
 
-  // Handle authenticated draft previews at /news/[slug]?preview=true without opting /news/[slug] out of ISR
-  if (pathname.startsWith("/news/") && searchParams.get("preview") === "true") {
-    const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const session = await verifyAdminToken(token);
-    if (!session) {
-      const loginUrl = new URL("/admin/login", request.url);
-      loginUrl.searchParams.set("redirect", `${pathname}?preview=true`);
-      return NextResponse.redirect(loginUrl);
+  // Handle authenticated draft previews at /news/[slug]?preview=true and /[category]/[newsId]?preview=true
+  // without opting public article pages out of ISR
+  if (searchParams.get("preview") === "true") {
+    const previewIdentifier = extractPreviewIdentifier(pathname);
+    if (previewIdentifier) {
+      const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+      const session = await verifyAdminToken(token);
+      if (!session) {
+        const loginUrl = new URL("/admin/login", request.url);
+        loginUrl.searchParams.set("redirect", `${pathname}?preview=true`);
+        return NextResponse.redirect(loginUrl);
+      }
+      return NextResponse.rewrite(
+        new URL(`/admin/preview/${previewIdentifier}`, request.url)
+      );
     }
-    const slug = pathname.slice("/news/".length);
-    if (slug && !slug.includes("/")) {
-      return NextResponse.rewrite(new URL(`/admin/preview/${slug}`, request.url));
-    }
-    return NextResponse.next();
   }
 
   // Allow login page and auth API routes without session.
@@ -62,6 +82,10 @@ export const config = {
     "/admin/:path*",
     {
       source: "/news/:path*",
+      has: [{ type: "query", key: "preview", value: "true" }],
+    },
+    {
+      source: "/:category/:newsId",
       has: [{ type: "query", key: "preview", value: "true" }],
     },
   ],

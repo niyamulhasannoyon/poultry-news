@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { formatBengaliDate } from "@/lib/bengali";
+import { getArticleHref } from "@/lib/site";
 import {
   FacebookHelperDialog,
   type FacebookHelperArticle,
@@ -30,6 +31,7 @@ export interface AdminArticleRow {
   id: string;
   title: string;
   slug: string;
+  newsNumber?: number | null;
   excerpt: string;
   category: ArticleCategory;
   sourceName: string;
@@ -244,6 +246,7 @@ export function AdminArticleList({
           <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {articles.map((article) => {
               const cat = CATEGORY_BY_KEY[article.category];
+              const articleHref = getArticleHref(article);
               const dateBn = formatBengaliDate(
                 article.publishedAt || article.createdAt
               );
@@ -297,7 +300,7 @@ export function AdminArticleList({
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         {dateBn} •{" "}
                         <span className="font-mono text-[11px]">
-                          /news/{article.slug}
+                          {articleHref}
                         </span>
                       </div>
                     </div>
@@ -320,6 +323,7 @@ export function AdminArticleList({
                           id: article.id,
                           title: article.title,
                           slug: article.slug,
+                          newsNumber: article.newsNumber ?? null,
                           excerpt: article.excerpt,
                           category: article.category,
                           sourceName: article.sourceName,
@@ -402,7 +406,7 @@ export function AdminArticleList({
 
                     {article.published ? (
                       <Link
-                        href={`/news/${article.slug}`}
+                        href={articleHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="পোর্টালে দেখুন"
@@ -412,7 +416,7 @@ export function AdminArticleList({
                       </Link>
                     ) : (
                       <Link
-                        href={`/news/${article.slug}?preview=true`}
+                        href={`${articleHref}?preview=true`}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="খসড়া প্রিভিউ দেখুন"

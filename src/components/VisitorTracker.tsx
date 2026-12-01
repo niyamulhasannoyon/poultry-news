@@ -28,10 +28,35 @@ function getOrCreateStorageId(storage: Storage | undefined, key: string, prefix:
   }
 }
 
+function computeScrollPct(): number {
+  try {
+    const docEl = document.documentElement;
+    const scrollHeight = Math.max(docEl.scrollHeight, document.body?.scrollHeight ?? 0);
+    if (scrollHeight <= 0) return 0;
+    const viewedBottom = window.scrollY + window.innerHeight;
+    return Math.min(100, Math.max(0, Math.round((viewedBottom / scrollHeight) * 100)));
+  } catch {
+    return 0;
+  }
+}
+
+interface ActiveVisitState {
+  visitId: string | null;
+  visitorId: string;
+  sessionId: string;
+  visibleStartedAt: number | null;
+  accumulatedMs: number;
+  maxScrollPct: number;
+  lastSentDuration: number;
+  lastSentScroll: number;
+}
+
 export function VisitorTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const lastTrackedRef = useRef<{ key: string; at: number } | null>(null);
+  const previousUrlRef = useRef<string | null>(null);
+  const activeVisitRef = useRef<ActiveVisitState | null>(null);
 
   // Extract meaningful query params (search & pagination) so query navigation is tracked
   // while ignoring noisy marketing/tracking parameters in the dedup path key.
@@ -42,6 +67,7 @@ export function VisitorTracker() {
   const utmMedium = searchParams?.get("utm_medium")?.slice(0, 100) || null;
   const utmCampaign = searchParams?.get("utm_campaign")?.slice(0, 120) || null;
   const hasFbclid = Boolean(searchParams?.has("fbclid"));
+  const hasGclid = Boolean(searchParams?.has("gclid"));
 
   const meaningfulParams = new URLSearchParams();
   if (qParam) meaningfulParams.set("q", qParam.slice(0, 120));
@@ -56,6 +82,11 @@ export function VisitorTracker() {
       return;
     }
 
+    // Skip automated headless crawlers/drivers
+    if (typeof navigator !== "undefined" && navigator.webdriver === true) {
+      return;
+    }
+
     const now = Date.now();
     if (
       lastTrackedRef.current &&
@@ -66,11 +97,106 @@ export function VisitorTracker() {
     }
     lastTrackedRef.current = { key: trackedPath, at: now };
 
+    const isInternalSpaNav = previousUrlRef.current !== null;
+    const effectiveReferrer = isInternalSpaNav
+      ? previousUrlRef.current
+      : document.referrer
+        ? document.referrer.slice(0, 600)
+        : null;
+    previousUrlRef.current = `${window.location.origin}${trackedPath}`;
+
     let cancelled = false;
     let timeoutId: number | undefined;
     let idleId: number | undefined;
+    let scrollTimerId: number | undefined;
 
-    const sendTelemetry = () => {
+    const flushEngagement = () => {
+      const active = activeVisitRef.current;
+      if (!active || !active.visitId) return;
+
+      const currentElapsedMs =
+        active.accumulatedMs +
+        (active.visibleStartedAt !== null ? Date.now() - active.visibleStartedAt : 0);
+      const durationSeconds = Math.min(3600, Math.max(0, Math.round(currentElapsedMs / 1000)));
+      const maxScrollPct = Math.min(100, Math.max(0, active.maxScrollPct));
+
+      if (
+        durationSeconds <= active.lastSentDuration &&
+        maxScrollPct <= active.lastSentScroll
+      ) {
+        return;
+      }
+
+      active.lastSentDuration = durationSeconds;
+      active.lastSentScroll = maxScrollPct;
+
+      const body = JSON.stringify({
+        type: "engagement",
+        visitId: active.visitId,
+        visitorId: active.visitorId,
+        sessionId: active.sessionId,
+        durationSeconds,
+        maxScrollPct,
+      });
+
+      try {
+        if (typeof navigator.sendBeacon === "function") {
+          const blob = new Blob([body], { type: "application/json" });
+          const queued = navigator.sendBeacon("/api/analytics/track", blob);
+          if (queued) return;
+        }
+        void fetch("/api/analytics/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+          keepalive: true,
+        }).catch(() => {
+          // Non-blocking engagement beacon
+        });
+      } catch {
+        // Ignore telemetry flush errors
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      const active = activeVisitRef.current;
+      if (!active) return;
+      if (document.visibilityState === "hidden") {
+        if (active.visibleStartedAt !== null) {
+          active.accumulatedMs += Math.max(0, Date.now() - active.visibleStartedAt);
+          active.visibleStartedAt = null;
+        }
+        flushEngagement();
+      } else if (document.visibilityState === "visible") {
+        if (active.visibleStartedAt === null) {
+          active.visibleStartedAt = Date.now();
+        }
+      }
+    };
+
+    const handlePageHide = () => {
+      const active = activeVisitRef.current;
+      if (active && active.visibleStartedAt !== null) {
+        active.accumulatedMs += Math.max(0, Date.now() - active.visibleStartedAt);
+        active.visibleStartedAt = null;
+      }
+      flushEngagement();
+    };
+
+    const handleScroll = () => {
+      if (scrollTimerId !== undefined) return;
+      scrollTimerId = window.setTimeout(() => {
+        scrollTimerId = undefined;
+        const active = activeVisitRef.current;
+        if (!active) return;
+        const pct = computeScrollPct();
+        if (pct > active.maxScrollPct) {
+          active.maxScrollPct = pct;
+        }
+      }, 250);
+    };
+
+    const sendTelemetry = async () => {
       if (cancelled) return;
       try {
         const visitorId = getOrCreateStorageId(
@@ -84,14 +210,27 @@ export function VisitorTracker() {
           "s"
         );
 
+        activeVisitRef.current = {
+          visitId: null,
+          visitorId,
+          sessionId,
+          visibleStartedAt:
+            document.visibilityState === "visible" ? Date.now() : null,
+          accumulatedMs: 0,
+          maxScrollPct: computeScrollPct(),
+          lastSentDuration: 0,
+          lastSentScroll: 0,
+        };
+
         const payload = {
           path: trackedPath,
           pageTitle: document.title ? document.title.slice(0, 220) : null,
-          referrerUrl: document.referrer ? document.referrer.slice(0, 600) : null,
-          utmSource,
-          utmMedium,
-          utmCampaign,
-          hasFbclid,
+          referrerUrl: effectiveReferrer,
+          utmSource: isInternalSpaNav ? null : utmSource,
+          utmMedium: isInternalSpaNav ? null : utmMedium,
+          utmCampaign: isInternalSpaNav ? null : utmCampaign,
+          hasFbclid: isInternalSpaNav ? false : hasFbclid,
+          hasGclid: isInternalSpaNav ? false : hasGclid,
           visitorId,
           sessionId,
           screenSize:
@@ -108,18 +247,30 @@ export function VisitorTracker() {
             null,
         };
 
-        void fetch("/api/analytics/track", {
+        const res = await fetch("/api/analytics/track", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
           keepalive: true,
-        }).catch(() => {
-          // Non-blocking telemetry
         });
+
+        if (!cancelled && res.ok) {
+          const json = (await res.json().catch(() => null)) as {
+            tracked?: boolean;
+            visitId?: string;
+          } | null;
+          if (json?.tracked && json.visitId && activeVisitRef.current) {
+            activeVisitRef.current.visitId = json.visitId;
+          }
+        }
       } catch {
-        // Ignore storage or telemetry failures
+        // Non-blocking telemetry
       }
     };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("scroll", handleScroll, { passive: true });
 
     const schedule = () => {
       const w = window as Window & {
@@ -127,9 +278,9 @@ export function VisitorTracker() {
         cancelIdleCallback?: (id: number) => void;
       };
       if (typeof w.requestIdleCallback === "function") {
-        idleId = w.requestIdleCallback(sendTelemetry, { timeout: 1500 });
+        idleId = w.requestIdleCallback(() => void sendTelemetry(), { timeout: 1200 });
       } else {
-        timeoutId = window.setTimeout(sendTelemetry, 180);
+        timeoutId = window.setTimeout(() => void sendTelemetry(), 150);
       }
     };
 
@@ -140,12 +291,38 @@ export function VisitorTracker() {
       if (timeoutId !== undefined) {
         window.clearTimeout(timeoutId);
       }
+      if (scrollTimerId !== undefined) {
+        window.clearTimeout(scrollTimerId);
+      }
       const w = window as Window & { cancelIdleCallback?: (id: number) => void };
       if (idleId !== undefined && typeof w.cancelIdleCallback === "function") {
         w.cancelIdleCallback(idleId);
       }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("scroll", handleScroll);
+
+      // Flush final reading time for this route before moving to the next route
+      if (activeVisitRef.current?.visibleStartedAt !== null && activeVisitRef.current) {
+        activeVisitRef.current.accumulatedMs += Math.max(
+          0,
+          Date.now() - activeVisitRef.current.visibleStartedAt
+        );
+        activeVisitRef.current.visibleStartedAt = null;
+      }
+      flushEngagement();
+      activeVisitRef.current = null;
     };
-  }, [pathname, trackedPath, previewParam, utmSource, utmMedium, utmCampaign, hasFbclid]);
+  }, [
+    pathname,
+    trackedPath,
+    previewParam,
+    utmSource,
+    utmMedium,
+    utmCampaign,
+    hasFbclid,
+    hasGclid,
+  ]);
 
   return null;
 }

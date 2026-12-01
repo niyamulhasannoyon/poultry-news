@@ -5,13 +5,14 @@ import Link from "next/link";
 import { Check, Copy, Image as ImageIcon, X, Share2, ExternalLink, AlertCircle } from "lucide-react";
 import { CATEGORY_BY_KEY } from "@/lib/categories";
 import { copyTextWithFallback } from "@/lib/clipboard";
-import { FACEBOOK_PAGE_URL } from "@/lib/site";
+import { FACEBOOK_PAGE_URL, getArticleHref } from "@/lib/site";
 import type { ArticleCategory } from "@prisma/client";
 
 export interface FacebookHelperArticle {
   id: string;
   title: string;
   slug: string;
+  newsNumber?: number | null;
   excerpt: string;
   category: ArticleCategory;
   sourceName: string;
@@ -32,7 +33,7 @@ function FacebookHelperBody({
 }) {
   const catLabel = CATEGORY_BY_KEY[article.category]?.labelBn || "পোল্ট্রি নিউজ";
   const normalizedBase = siteUrl.replace(/\/+$/, "");
-  const articleUrl = `${normalizedBase}/news/${article.slug}`;
+  const articleUrl = `${normalizedBase}${getArticleHref(article)}`;
 
   const [captionText, setCaptionText] = useState(
     () =>

@@ -37,6 +37,7 @@ model Article {
   photocardLine2     String?         @map("photocard_line_2")
   photocardSubtitle  String?         @map("photocard_subtitle")
   slug               String          @unique
+  newsNumber         Int?            @unique @map("news_number")
   excerpt            String
   content            String
   category           ArticleCategory @default(POULTRY_NEWS)
@@ -124,14 +125,17 @@ model PageVisit {
   city           String?
   maskedIp       String?  @map("masked_ip")
   ipHash         String?  @map("ip_hash")
-  screenSize     String?  @map("screen_size")
-  viewportSize   String?  @map("viewport_size")
-  language       String?
-  timezone       String?
-  visitedAt      DateTime @default(now()) @map("visited_at") @db.Timestamptz(6)
+  screenSize      String?  @map("screen_size")
+  viewportSize    String?  @map("viewport_size")
+  language        String?
+  timezone        String?
+  durationSeconds Int      @default(0) @map("duration_seconds")
+  maxScrollPct    Int      @default(0) @map("max_scroll_pct")
+  visitedAt       DateTime @default(now()) @map("visited_at") @db.Timestamptz(6)
 
   @@index([visitedAt(sort: Desc)])
   @@index([visitorId, visitedAt(sort: Desc)])
+  @@index([sessionId, visitedAt(sort: Desc)])
   @@index([path, visitedAt(sort: Desc)])
   @@index([articleSlug, visitedAt(sort: Desc)])
   @@index([deviceType, visitedAt(sort: Desc)])

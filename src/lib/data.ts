@@ -30,6 +30,7 @@ export const PUBLIC_ARTICLE_SUMMARY_SELECT = {
   id: true,
   title: true,
   slug: true,
+  newsNumber: true,
   excerpt: true,
   category: true,
   sourceName: true,
@@ -304,6 +305,44 @@ export async function getArticleBySlug(
   }
 
   const cached = await getCachedPublishedArticleBySlugRaw(slug, decoded);
+  if (!cached) return null;
+
+  return {
+    ...cached,
+    publishedAt: toOptionalDate(cached.publishedAt),
+    createdAt: toDate(cached.createdAt),
+    updatedAt: toDate(cached.updatedAt),
+  };
+}
+
+const getCachedPublishedArticleByNewsNumberRaw = unstable_cache(
+  async (newsNumber: number) => {
+    return prisma.article.findFirst({
+      where: {
+        newsNumber,
+        published: true,
+      },
+    });
+  },
+  ["published-article-by-news-number"],
+  { tags: [CACHE_TAGS.articles], revalidate: 60 }
+);
+
+export async function getArticleByNewsNumber(
+  newsNumber: number,
+  options?: { includeDrafts?: boolean }
+) {
+  if (!Number.isSafeInteger(newsNumber) || newsNumber <= 0) {
+    return null;
+  }
+
+  if (options?.includeDrafts) {
+    return prisma.article.findUnique({
+      where: { newsNumber },
+    });
+  }
+
+  const cached = await getCachedPublishedArticleByNewsNumberRaw(newsNumber);
   if (!cached) return null;
 
   return {
